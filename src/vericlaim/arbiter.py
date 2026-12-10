@@ -23,7 +23,11 @@ def _value(store: EvidenceStore, evidence_id: str):
 
 def decide(store: EvidenceStore) -> Decision:
     score = store.fraud.score
-    common = {"claim_id": store.claim_id, "fraud_score": score, "fraud_signals": store.fraud.signals}
+    common = {
+        "claim_id": store.claim_id,
+        "fraud_score": score,
+        "fraud_signals": store.fraud.signals,
+    }
 
     if _value(store, "ev-form-incident-type") == "mechanical_failure":
         return Decision(
@@ -37,6 +41,70 @@ def decide(store: EvidenceStore) -> Decision:
             explanation=(
                 "Mechanical failure without an insured collision is excluded from collision damage "
                 "coverage (clause C-02)."
+            ),
+        )
+
+    terms = store.get("ev-policy-terms")
+    incident_date = _value(store, "ev-form-incident-date")
+    if (
+        terms
+        and incident_date
+        and not (
+            terms.attributes["effective_from"]
+            <= incident_date
+            <= terms.attributes["effective_to"]
+        )
+    ):
+        return Decision(
+            **common,
+            decision="not_covered",
+            route="automatic",
+            fraud_risk=fraud_risk(score),
+            citations=["ev-form-incident-date", "ev-policy-terms", "C-01"],
+            confidence=0.95,
+            needs_human_review=False,
+            explanation=(
+                f"The incident date {incident_date} is outside the policy period "
+                f"{terms.attributes['effective_from']} to {terms.attributes['effective_to']} (clause C-01)."
+            ),
+        )
+
+    damaged_images = [
+        e
+        for e in store.evidences
+        if e.source_type == "image" and e.attributes.get("damage_visible")
+    ]
+    estimate = _value(store, "ev-pdf-estimate-amount")
+    if (
+        _value(store, "ev-form-incident-type") == "collision"
+        and terms
+        and "collision_damage" in terms.attributes["coverage"]
+        and damaged_images
+        and estimate is not None
+    ):
+        deductible = terms.attributes["deductible_eur"]
+        eligible = max(estimate - deductible, 0)
+        return Decision(
+            **common,
+            decision="covered",
+            route="automatic",
+            fraud_risk=fraud_risk(score),
+            eligible_amount_eur=eligible,
+            citations=[
+                "ev-form-incident-type",
+                "ev-form-incident-date",
+                "ev-policy-terms",
+                *[e.evidence_id for e in damaged_images],
+                "ev-pdf-estimate-amount",
+                "C-01",
+                "C-05",
+            ],
+            confidence=0.9,
+            needs_human_review=False,
+            explanation=(
+                f"Collision within the policy period and covered by collision damage (clause C-01). "
+                f"The eligible amount is the estimate of {estimate:g} EUR minus the deductible of "
+                f"{deductible:g} EUR (clause C-05): {eligible:g} EUR."
             ),
         )
 

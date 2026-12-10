@@ -27,7 +27,12 @@ def parse_clauses(markdown: str, source: str) -> dict[str, Clause]:
     def close():
         if current:
             clause_id, title = current
-            clauses[clause_id] = Clause(clause_id=clause_id, title=title, text="\n".join(body).strip(), source=source)
+            clauses[clause_id] = Clause(
+                clause_id=clause_id,
+                title=title,
+                text="\n".join(body).strip(),
+                source=source,
+            )
 
     for line in markdown.splitlines():
         match = HEADING.match(line)
@@ -43,5 +48,7 @@ def parse_clauses(markdown: str, source: str) -> dict[str, Clause]:
 def load_clauses(contracts_dir: Path) -> dict[str, Clause]:
     clauses: dict[str, Clause] = {}
     for path in sorted(Path(contracts_dir).glob("*.md")):
-        clauses.update(parse_clauses(path.read_text(encoding="utf-8"), source=path.name))
+        clauses.update(
+            parse_clauses(path.read_text(encoding="utf-8"), source=path.name)
+        )
     return clauses

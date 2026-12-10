@@ -29,7 +29,10 @@ def decision(citations, outcome="not_covered"):
 
 def test_valid_citations_pass(dataset):
     _, _, clauses, store = setup(dataset)
-    assert citation_problems(decision(["ev-form-incident-type", "C-02"]), store, clauses) == []
+    assert (
+        citation_problems(decision(["ev-form-incident-type", "C-02"]), store, clauses)
+        == []
+    )
 
 
 def test_an_invented_evidence_id_is_reported(dataset):
@@ -40,7 +43,9 @@ def test_an_invented_evidence_id_is_reported(dataset):
 
 def test_an_invented_clause_is_reported(dataset):
     _, _, clauses, store = setup(dataset)
-    problems = citation_problems(decision(["ev-form-incident-type", "C-99"]), store, clauses)
+    problems = citation_problems(
+        decision(["ev-form-incident-type", "C-99"]), store, clauses
+    )
     assert any("C-99" in p for p in problems)
 
 
@@ -52,7 +57,9 @@ def test_a_conclusion_without_evidence_or_clause_is_reported(dataset):
 
 def test_the_pipeline_rejects_an_output_with_an_invented_citation(dataset, monkeypatch):
     claim, policies, clauses, _ = setup(dataset)
-    monkeypatch.setattr(arbiter, "decide", lambda store: decision(["ev-form-incident-type", "C-99"]))
+    monkeypatch.setattr(
+        arbiter, "decide", lambda store: decision(["ev-form-incident-type", "C-99"])
+    )
     _, result = process(claim, policies, clauses, dataset.parent)
     assert result.error_state == "citation_invalid"
     assert result.decision == "undetermined"

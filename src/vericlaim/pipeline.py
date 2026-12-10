@@ -10,10 +10,22 @@ from vericlaim.evidence import schema_errors
 from vericlaim.loader import load_claims
 from vericlaim.models import Claim, Consistency, Decision, EvidenceStore, Fraud, Policy
 
+# Which extractor reads which file type. Code decides; no model chooses the checks.
+READERS = {".svg": extract.from_image, ".txt": extract.from_estimate}
 
-def build_store(claim: Claim, policies: dict[str, Policy], base_dir: Path) -> EvidenceStore:
+
+def build_store(
+    claim: Claim, policies: dict[str, Policy], base_dir: Path
+) -> EvidenceStore:
     """Run the extractors. base_dir is where attachment paths are resolved from."""
-    evidences = extract.from_form(claim) + extract.from_policy(policies[claim.policy_id])
+    evidences = extract.from_form(claim) + extract.from_policy(
+        policies[claim.policy_id]
+    )
+    for attachment in claim.attachments:
+        path = Path(base_dir) / attachment
+        reader = READERS.get(path.suffix.lower())
+        if reader:
+            evidences += reader(path, path.name)
     return EvidenceStore(
         claim_id=claim.claim_id,
         evidences=evidences,
@@ -41,13 +53,18 @@ def _to_human(claim_id: str, error_state: str, explanation: str) -> Decision:
 
 
 def process(
-    claim: Claim, policies: dict[str, Policy], clauses: dict[str, Clause], base_dir: Path
+    claim: Claim,
+    policies: dict[str, Policy],
+    clauses: dict[str, Clause],
+    base_dir: Path,
 ) -> tuple[EvidenceStore, Decision]:
     store = build_store(claim, policies, base_dir)
     errors = schema_errors(store_as_dict(store))
     if errors:
         return store, _to_human(
-            claim.claim_id, "extraction_failed", "The evidence failed schema validation: " + "; ".join(errors)
+            claim.claim_id,
+            "extraction_failed",
+            "The evidence failed schema validation: " + "; ".join(errors),
         )
 
     decision = arbiter.decide(store)
@@ -56,7 +73,9 @@ def process(
         return store, _to_human(
             claim.claim_id,
             "citation_invalid",
-            f"The proposed '{decision.decision}' decision was rejected: " + "; ".join(problems) + ".",
+            f"The proposed '{decision.decision}' decision was rejected: "
+            + "; ".join(problems)
+            + ".",
         )
     return store, decision
 
@@ -77,4 +96,6 @@ def run_claims(claims_path: Path, out_dir: Path) -> list[Decision]:
 
 
 def _write(path: Path, data: dict) -> None:
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    path.write_text(
+        json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )

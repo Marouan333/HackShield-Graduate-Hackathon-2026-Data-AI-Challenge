@@ -59,7 +59,13 @@ class EvidenceStore(BaseModel):
         return next((e for e in self.evidences if e.evidence_id == evidence_id), None)
 
 
-ErrorState = Literal["invalid_input", "low_quality", "extraction_failed", "citation_invalid", "needs_human_review"]
+ErrorState = Literal[
+    "invalid_input",
+    "low_quality",
+    "extraction_failed",
+    "citation_invalid",
+    "needs_human_review",
+]
 
 
 class Decision(BaseModel):

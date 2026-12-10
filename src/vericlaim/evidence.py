@@ -18,5 +18,10 @@ def _validator() -> Draft202012Validator:
 
 def schema_errors(store: dict) -> list[str]:
     """Every schema violation as 'path: message'. An empty list means the store is valid."""
-    errors = sorted(_validator().iter_errors(store), key=lambda e: list(e.absolute_path))
-    return [f"{'/'.join(map(str, e.absolute_path)) or '<root>'}: {e.message}" for e in errors]
+    errors = sorted(
+        _validator().iter_errors(store), key=lambda e: list(e.absolute_path)
+    )
+    return [
+        f"{'/'.join(map(str, e.absolute_path)) or '<root>'}: {e.message}"
+        for e in errors
+    ]
