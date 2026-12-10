@@ -108,3 +108,40 @@ def test_an_unknown_policy_is_invalid_input(dataset, tmp_path):
     assert decision.error_state == "invalid_input"
     assert decision.route == "human_review"
     assert "POL-DOES-NOT-EXIST" in decision.explanation
+
+
+def test_contradictions_go_to_fraud_review_without_accusing(dataset, tmp_path):
+    decision = by_id(run_claims(dataset, tmp_path / "results"))["CLM-SYN-003"]
+    assert decision.decision == "undetermined"
+    assert decision.route == "fraud_review"
+    assert decision.fraud_risk == "high"
+    assert decision.needs_human_review is True
+    assert decision.eligible_amount_eur is None
+    for cited in ("C-01", "C-04", "ev-form-amount", "ev-pdf-estimate-amount"):
+        assert cited in decision.citations
+    assert "estimate_dated_before_incident" in decision.fraud_signals
+    text = decision.explanation.lower()
+    assert "fraudulent" not in text
+    assert "not proof" in text
+
+
+def test_a_date_perturbation_flips_the_estimate_date_signal(dataset, tmp_path):
+    before = by_id(run_claims(dataset, tmp_path / "before"))["CLM-SYN-001"]
+    assert "estimate_dated_before_incident" not in before.fraud_signals
+
+    claims = json.loads(dataset.read_text(encoding="utf-8"))
+    claims[0]["incident"]["date"] = "2026-11-19"
+    dataset.write_text(json.dumps(claims), encoding="utf-8")
+    after = by_id(run_claims(dataset, tmp_path / "after"))["CLM-SYN-001"]
+    assert "estimate_dated_before_incident" in after.fraud_signals
+    assert after.route != "automatic"
+    assert after.decision == "undetermined"
+
+
+def test_the_evidence_store_records_signals_and_issues(dataset, tmp_path):
+    out = tmp_path / "results"
+    run_claims(dataset, out)
+    store = json.loads((out / "CLM-SYN-003.evidence.json").read_text(encoding="utf-8"))
+    assert store["fraud"]["score"] >= 0.6
+    assert store["consistency"]["status"] == "inconsistent"
+    assert store["consistency"]["issues"]

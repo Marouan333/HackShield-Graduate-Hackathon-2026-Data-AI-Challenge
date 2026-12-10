@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from vericlaim import arbiter, extract
+from vericlaim import arbiter, consistency, extract, fraud
 from vericlaim.citations import citation_problems
 from vericlaim.contract import Clause, load_clauses
 from vericlaim.evidence import schema_errors
@@ -48,6 +48,17 @@ def build_store(
     return store, problems
 
 
+def with_checks(store: EvidenceStore) -> EvidenceStore:
+    """Cross-check the evidence and score the fraud signals. Runs for every claim the contract could pay."""
+    contradictions = consistency.find(store.evidences)
+    return store.model_copy(
+        update={
+            "fraud": fraud.score(contradictions),
+            "consistency": consistency.summarize(contradictions),
+        }
+    )
+
+
 def store_as_dict(store: EvidenceStore) -> dict:
     return store.model_dump(exclude_none=True)
 
@@ -85,6 +96,8 @@ def process(
             "The claim inputs could not all be read, so no automatic decision was made: "
             + " ".join(p.message for p in problems),
         )
+    if arbiter.contract_refusal(store) is None:
+        store = with_checks(store)
     errors = schema_errors(store_as_dict(store))
     if errors:
         return store, _to_human(

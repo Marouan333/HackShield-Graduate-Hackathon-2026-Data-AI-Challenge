@@ -4,6 +4,7 @@ It receives no file path and no raw document. Every rule below is plain code, an
 conclusion cites the evidence ids and contract clauses it rests on.
 """
 
+from vericlaim.fraud import SIGNAL_EVIDENCE
 from vericlaim.models import Decision, EvidenceStore
 
 LOW_RISK_BELOW = 0.3
@@ -21,14 +22,21 @@ def _value(store: EvidenceStore, evidence_id: str):
     return None if evidence is None else evidence.attributes.get("value")
 
 
-def decide(store: EvidenceStore) -> Decision:
-    score = store.fraud.score
-    common = {
+def _common(store: EvidenceStore) -> dict:
+    return {
         "claim_id": store.claim_id,
-        "fraud_score": score,
+        "fraud_score": store.fraud.score,
         "fraud_signals": store.fraud.signals,
     }
 
+
+def contract_refusal(store: EvidenceStore) -> Decision | None:
+    """Refusals that follow from the contract alone (incident type, policy period).
+
+    They use no contested document, so the orchestrator runs no fraud check for them.
+    """
+    common = _common(store)
+    score = store.fraud.score
     if _value(store, "ev-form-incident-type") == "mechanical_failure":
         return Decision(
             **common,
@@ -40,7 +48,8 @@ def decide(store: EvidenceStore) -> Decision:
             needs_human_review=False,
             explanation=(
                 "Mechanical failure without an insured collision is excluded from collision damage "
-                "coverage (clause C-02)."
+                "coverage (clause C-02). This refusal rests on the contract alone, so no fraud "
+                "check was run."
             ),
         )
 
@@ -65,16 +74,63 @@ def decide(store: EvidenceStore) -> Decision:
             needs_human_review=False,
             explanation=(
                 f"The incident date {incident_date} is outside the policy period "
-                f"{terms.attributes['effective_from']} to {terms.attributes['effective_to']} (clause C-01)."
+                f"{terms.attributes['effective_from']} to {terms.attributes['effective_to']} (clause C-01). "
+                "This refusal rests on the contract alone, so no fraud check was run."
             ),
         )
 
+    return None
+
+
+def decide(store: EvidenceStore) -> Decision:
+    refusal = contract_refusal(store)
+    if refusal:
+        return refusal
+
+    common = _common(store)
+    score = store.fraud.score
+    terms = store.get("ev-policy-terms")
     damaged_images = [
         e
         for e in store.evidences
         if e.source_type == "image" and e.attributes.get("damage_visible")
     ]
     estimate = _value(store, "ev-pdf-estimate-amount")
+
+    if store.fraud.signals:
+        risk = fraud_risk(score)
+        route = "fraud_review" if risk == "high" else "human_review"
+        evidence_ids = [
+            evidence_id
+            for signal in store.fraud.signals
+            for evidence_id in SIGNAL_EVIDENCE.get(signal, ())
+            if store.get(evidence_id)
+        ]
+        if "damage_zone_mismatch" in store.fraud.signals:
+            evidence_ids += [e.evidence_id for e in damaged_images]
+        issues = " ".join(store.consistency.issues)
+        return Decision(
+            **common,
+            decision="undetermined",
+            route=route,
+            fraud_risk=risk,
+            citations=[
+                *dict.fromkeys(evidence_ids),
+                "ev-policy-terms",
+                "C-01",
+                "C-04",
+            ],
+            confidence=0.0,
+            needs_human_review=True,
+            explanation=(
+                "The incident falls within the policy period (clause C-01), but the file "
+                f"contains contradictions to check before any payment: {issues} "
+                f"These signals call for a {route.replace('_', ' ')}; they are not proof of "
+                "fraud (clause C-04). No amount is proposed until a reviewer has checked them."
+            ),
+            error_state="needs_human_review",
+        )
+
     if (
         _value(store, "ev-form-incident-type") == "collision"
         and terms

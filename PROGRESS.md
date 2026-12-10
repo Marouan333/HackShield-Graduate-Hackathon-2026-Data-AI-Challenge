@@ -15,11 +15,19 @@
   `data/` or unknown policy gives `invalid_input`; empty or binary file gives `low_quality`; all go to human review
   without a crash. CLM-SYN-002 (no damage visible, no estimate) is undetermined, human review, cites C-03, and the
   explanation says missing evidence is not a sign of wrongdoing.
+- Slice 5: `consistency.py` finds contradictions (declared amount above 1.5 times the estimate, estimate dated before
+  the incident, image damage zone absent from the estimate), each citing its evidence. `fraud.py` sums fixed weights
+  (0.45, 0.45, 0.3) into a score capped at 1. CLM-SYN-003 scores 0.9: fraud review, high risk, cites C-01 and C-04,
+  and the explanation says the signals are not proof of fraud. Medium risk goes to human review. Moving CLM-SYN-001's
+  incident date after the estimate date flips the date signal (tested).
+  Design choice: fraud checks run only on claims the contract could pay. A refusal on contract terms (C-02 exclusion,
+  outside the policy period) uses no contested document, so it gets no fraud score. Without this, CLM-SYN-004 would be
+  flagged because it reuses the sample estimate (3100 vs 1850 EUR, estimate dated before the incident).
+- All four synthetic cases now match `expected-results.json`.
 
 ## Next
-- Slice 5: fraud signals and consistency. CLM-SYN-003 to fraud review, high risk, cites C-01 and C-04.
-- Known gap until Slice 5: CLM-SYN-003 is wrongly covered automatically (no contradiction checks yet). Do not submit
-  before Slice 5.
+- Slice 6: Layer 1 closing. Test reading `expected-results.json`, `results/example-decision.json`, README, then push
+  Layer 1 to `origin` (ask first).
 
 ## How to check
 - `node scripts/check.mjs` (needs uv, node and gitleaks on PATH)
