@@ -9,6 +9,7 @@ from vericlaim.contract import Clause, load_clauses
 from vericlaim.evidence import schema_errors
 from vericlaim.loader import load_claims
 from vericlaim.models import Claim, Consistency, Decision, EvidenceStore, Fraud, Policy
+from vericlaim.validate import Problem, check_attachment
 
 # Which extractor reads which file type. Code decides; no model chooses the checks.
 READERS = {".svg": extract.from_image, ".txt": extract.from_estimate}
@@ -16,22 +17,35 @@ READERS = {".svg": extract.from_image, ".txt": extract.from_estimate}
 
 def build_store(
     claim: Claim, policies: dict[str, Policy], base_dir: Path
-) -> EvidenceStore:
-    """Run the extractors. base_dir is where attachment paths are resolved from."""
-    evidences = extract.from_form(claim) + extract.from_policy(
-        policies[claim.policy_id]
-    )
+) -> tuple[EvidenceStore, list[Problem]]:
+    """Check the inputs, then run the extractors on what passed.
+
+    base_dir is where attachment paths are resolved from; its parent is the data folder
+    that no attachment may leave.
+    """
+    problems = []
+    evidences = extract.from_form(claim)
+    policy = policies.get(claim.policy_id)
+    if policy is None:
+        problems.append(
+            Problem("invalid_input", f"Policy {claim.policy_id} is not known.")
+        )
+    else:
+        evidences += extract.from_policy(policy)
     for attachment in claim.attachments:
         path = Path(base_dir) / attachment
-        reader = READERS.get(path.suffix.lower())
-        if reader:
-            evidences += reader(path, path.name)
-    return EvidenceStore(
+        problem = check_attachment(path, Path(base_dir).parent)
+        if problem:
+            problems.append(problem)
+            continue
+        evidences += READERS[path.suffix.lower()](path, path.name)
+    store = EvidenceStore(
         claim_id=claim.claim_id,
         evidences=evidences,
         fraud=Fraud(score=0.0, signals=[]),
         consistency=Consistency(status="consistent", issues=[]),
     )
+    return store, problems
 
 
 def store_as_dict(store: EvidenceStore) -> dict:
@@ -58,7 +72,19 @@ def process(
     clauses: dict[str, Clause],
     base_dir: Path,
 ) -> tuple[EvidenceStore, Decision]:
-    store = build_store(claim, policies, base_dir)
+    store, problems = build_store(claim, policies, base_dir)
+    if problems:
+        worst = (
+            "invalid_input"
+            if any(p.error_state == "invalid_input" for p in problems)
+            else "low_quality"
+        )
+        return store, _to_human(
+            claim.claim_id,
+            worst,
+            "The claim inputs could not all be read, so no automatic decision was made: "
+            + " ".join(p.message for p in problems),
+        )
     errors = schema_errors(store_as_dict(store))
     if errors:
         return store, _to_human(

@@ -10,7 +10,7 @@ def setup(dataset):
     claims, policies = load_claims(dataset)
     claim = next(c for c in claims if c.claim_id == "CLM-SYN-004")
     clauses = load_clauses(dataset.parent / "contracts")
-    return claim, policies, clauses, build_store(claim, policies, dataset.parent)
+    return claim, policies, clauses, build_store(claim, policies, dataset.parent)[0]
 
 
 def decision(citations, outcome="not_covered"):

@@ -108,6 +108,37 @@ def decide(store: EvidenceStore) -> Decision:
             ),
         )
 
+    images = [e for e in store.evidences if e.source_type == "image"]
+    missing = []
+    if not damaged_images:
+        missing.append(
+            "no attached image shows damage" if images else "no image was attached"
+        )
+    if estimate is None:
+        missing.append("no repair estimate was provided")
+    if _value(store, "ev-form-incident-type") == "collision" and missing:
+        return Decision(
+            **common,
+            decision="undetermined",
+            route="human_review",
+            fraud_risk="unknown",
+            citations=[
+                "ev-form-incident-type",
+                "ev-form-description",
+                *[e.evidence_id for e in images],
+                "C-03",
+            ],
+            confidence=0.0,
+            needs_human_review=True,
+            explanation=(
+                "The evidence of damage is incomplete: "
+                + "; ".join(missing)
+                + ". Missing evidence is not a sign of wrongdoing; a human reviewer should "
+                "request the missing documents before deciding (clause C-03)."
+            ),
+            error_state="needs_human_review",
+        )
+
     return Decision(
         **common,
         decision="undetermined",

@@ -14,7 +14,7 @@ def test_arbiter_takes_only_the_evidence_store():
 def test_arbiter_decides_with_the_raw_files_gone(dataset, monkeypatch):
     claims, policies = load_claims(dataset)
     claim = next(c for c in claims if c.claim_id == "CLM-SYN-004")
-    store = build_store(claim, policies, dataset.parent)
+    store, _ = build_store(claim, policies, dataset.parent)
 
     # Remove every raw file, then forbid any file access while the arbiter runs.
     shutil.rmtree(dataset.parents[1])
