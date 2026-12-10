@@ -10,8 +10,9 @@ const NOT_DECISIONS = new Set(["example-decision.json", "metrics.json", "perturb
 const CLAUSE_HEADING = /^#+\s+Clause\s+(C-\d+)\s+-\s+(.+?)\s*$/;
 
 /** Folders, relative to web/ unless set in the environment. */
-export const RESULTS_DIR = resolve(process.env.VERICLAIM_RESULTS ?? join(process.cwd(), "..", "results"));
+export const RESULTS_DIR = resolve(/*turbopackIgnore: true*/ process.env.VERICLAIM_RESULTS ?? join(process.cwd(), "..", "results"));
 export const CONTRACTS_DIR = resolve(
+  /*turbopackIgnore: true*/
   process.env.VERICLAIM_CONTRACTS ?? join(process.cwd(), "..", "data", "synthetic-dataset", "contracts"),
 );
 
@@ -30,7 +31,7 @@ function decisionProblems(d, file) {
 }
 
 function readJson(path) {
-  return JSON.parse(readFileSync(path, "utf8"));
+  return JSON.parse(readFileSync(/*turbopackIgnore: true*/ path, "utf8"));
 }
 
 /**
@@ -41,12 +42,12 @@ function readJson(path) {
 export function loadQueue(dir = RESULTS_DIR, route = undefined) {
   const claims = [];
   const problems = [];
-  if (!existsSync(dir)) return { claims, problems: [{ file: dir, reason: "results folder not found" }] };
-  for (const file of readdirSync(dir).sort()) {
+  if (!existsSync(/*turbopackIgnore: true*/ dir)) return { claims, problems: [{ file: dir, reason: "results folder not found" }] };
+  for (const file of readdirSync(/*turbopackIgnore: true*/ dir).sort()) {
     if (!file.endsWith(".json") || file.endsWith(".evidence.json") || NOT_DECISIONS.has(file)) continue;
     let data;
     try {
-      data = readJson(join(dir, file));
+      data = readJson(join(/*turbopackIgnore: true*/ dir, file));
     } catch {
       problems.push({ file, reason: "not valid JSON" });
       continue;
@@ -69,8 +70,8 @@ export function loadQueue(dir = RESULTS_DIR, route = undefined) {
  */
 export function loadClaim(dir = RESULTS_DIR, claimId) {
   if (typeof claimId !== "string" || !CLAIM_ID.test(claimId)) return null;
-  const decisionPath = join(dir, `${claimId}.json`);
-  if (!existsSync(decisionPath)) return null;
+  const decisionPath = join(/*turbopackIgnore: true*/ dir, `${claimId}.json`);
+  if (!existsSync(/*turbopackIgnore: true*/ decisionPath)) return null;
   let decision;
   try {
     decision = readJson(decisionPath);
@@ -80,8 +81,8 @@ export function loadClaim(dir = RESULTS_DIR, claimId) {
   if (decisionProblems(decision, `${claimId}.json`).length) return null;
   /** @type {any} */
   let store = { evidences: [], fraud: { score: 0, signals: [] }, consistency: { status: "consistent", issues: [] } };
-  const storePath = join(dir, `${claimId}.evidence.json`);
-  if (existsSync(storePath)) {
+  const storePath = join(/*turbopackIgnore: true*/ dir, `${claimId}.evidence.json`);
+  if (existsSync(/*turbopackIgnore: true*/ storePath)) {
     try {
       store = readJson(storePath);
     } catch {
@@ -98,10 +99,10 @@ export function loadClaim(dir = RESULTS_DIR, claimId) {
 /** Contract clauses from the markdown files: { "C-01": { title, text } }. */
 export function loadClauses(dir = CONTRACTS_DIR) {
   const clauses = {};
-  if (!existsSync(dir)) return clauses;
-  for (const file of readdirSync(dir).filter((f) => f.endsWith(".md")).sort()) {
+  if (!existsSync(/*turbopackIgnore: true*/ dir)) return clauses;
+  for (const file of readdirSync(/*turbopackIgnore: true*/ dir).filter((f) => f.endsWith(".md")).sort()) {
     let current = null;
-    for (const line of readFileSync(join(dir, file), "utf8").split(/\r?\n/)) {
+    for (const line of readFileSync(join(/*turbopackIgnore: true*/ dir, file), "utf8").split(/\r?\n/)) {
       const heading = line.match(CLAUSE_HEADING);
       if (heading) {
         current = { id: heading[1], title: heading[2], lines: [] };

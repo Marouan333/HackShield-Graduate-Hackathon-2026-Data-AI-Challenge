@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   DECISION,
   ERROR_STATE,
+  REVIEW_ACTION,
   RISK,
   ROUTE,
   SIGNAL,
@@ -11,8 +12,12 @@ import {
   label,
   method,
   percent,
+  when,
 } from "@/lib/labels";
 import { ROUTE_ORDER, loadClaim, loadClauses, loadQueue } from "@/lib/results.mjs";
+import { ACTIONS, ERRORS, MAX_NOTE, REVIEWABLE_ROUTES, readReviews } from "@/lib/reviews.mjs";
+
+import { submitReview } from "./actions";
 
 type Decision = {
   claim_id: string;
@@ -36,6 +41,14 @@ type Evidence = {
   claim: string;
   confidence: number;
   attributes: Record<string, unknown>;
+};
+
+type Review = {
+  claim_id: string;
+  action: string;
+  note: string;
+  timestamp: string;
+  machine_decision: { decision: string; route: string; sha256: string };
 };
 
 type Search = { id?: string; route?: string };
@@ -66,6 +79,13 @@ export default async function Page({
   const selectedId = one(params.id) ?? claims[0]?.claim_id;
   const detail = selectedId ? loadClaim(undefined, selectedId) : null;
   const clauses = loadClauses() as Record<string, { title: string; text: string }>;
+  const reviews = readReviews() as Review[];
+  const latest = new Map(reviews.map((r) => [r.claim_id, r]));
+  const errorCode = one(params.error);
+  const notice = {
+    saved: one(params.saved) === "1",
+    error: errorCode && errorCode in ERRORS ? ERRORS[errorCode as keyof typeof ERRORS] : undefined,
+  };
 
   return (
     <div className="shell">
@@ -106,6 +126,9 @@ export default async function Page({
                   <span className="item-meta">
                     {label(DECISION, c.decision)} · fraude {percent(c.fraud_score)}
                   </span>
+                  {latest.has(c.claim_id) && (
+                    <span className="item-review">Revu : {label(REVIEW_ACTION, latest.get(c.claim_id)!.action)}</span>
+                  )}
                 </Link>
               </li>
             ))}
@@ -124,6 +147,9 @@ export default async function Page({
               issues={(detail.store?.consistency?.issues as string[]) ?? []}
               evidenceUnreadable={Boolean(detail.store?.unreadable)}
               clauses={clauses}
+              reviews={reviews.filter((r) => r.claim_id === detail.decision.claim_id)}
+              routeFilter={route}
+              notice={notice}
             />
           )}
         </main>
@@ -139,6 +165,9 @@ function Detail({
   issues,
   evidenceUnreadable,
   clauses,
+  reviews,
+  routeFilter,
+  notice,
 }: {
   decision: Decision;
   cited: Evidence[];
@@ -146,7 +175,11 @@ function Detail({
   issues: string[];
   evidenceUnreadable: boolean;
   clauses: Record<string, { title: string; text: string }>;
+  reviews: Review[];
+  routeFilter?: string;
+  notice: { saved: boolean; error?: string };
 }) {
+  const reviewable = REVIEWABLE_ROUTES.includes(d.route);
   return (
     <article>
       <div className="detail-head">
@@ -256,6 +289,61 @@ function Detail({
               <p>{clauses[id]?.text ?? "Texte de la clause introuvable."}</p>
             </div>
           ))
+        )}
+      </section>
+      <section className="review">
+        <h3>Decision du relecteur</h3>
+        {!reviewable ? (
+          <p className="note">
+            Dossier decide automatiquement : aucune action de revue. Seuls les dossiers en revue humaine ou en revue
+            fraude se decident ici.
+          </p>
+        ) : (
+          <form action={submitReview}>
+            <p className="note">
+              Votre decision est ajoutee au journal de revue. La decision proposee par la machine reste inchangee.
+            </p>
+            {notice.saved && (
+              <p className="saved" role="status">
+                Decision enregistree dans le journal.
+              </p>
+            )}
+            {notice.error && (
+              <p className="warning" role="alert">
+                {notice.error}
+              </p>
+            )}
+            <input type="hidden" name="claim_id" value={d.claim_id} />
+            {routeFilter && <input type="hidden" name="route_filter" value={routeFilter} />}
+            <fieldset>
+              <legend>Decision</legend>
+              {ACTIONS.map((a: string) => (
+                <label key={a} className="choice">
+                  <input type="radio" name="action" value={a} required />
+                  {label(REVIEW_ACTION, a)}
+                </label>
+              ))}
+            </fieldset>
+            <label className="field">
+              Note (obligatoire)
+              <textarea name="note" required maxLength={MAX_NOTE} rows={3} placeholder="Ce que vous avez verifie et pourquoi." />
+            </label>
+            <button type="submit">Enregistrer la decision</button>
+          </form>
+        )}
+
+        {reviews.length > 0 && (
+          <div className="history">
+            <h4>Historique des revues</h4>
+            <ol>
+              {reviews.map((r, i) => (
+                <li key={`${r.timestamp}-${i}`}>
+                  <strong>{label(REVIEW_ACTION, r.action)}</strong> · {when(r.timestamp)}
+                  <p>{r.note}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
         )}
       </section>
     </article>

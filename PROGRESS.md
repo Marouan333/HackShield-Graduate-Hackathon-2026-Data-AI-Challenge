@@ -79,9 +79,18 @@
   with their text from the contract markdown. Loader `web/lib/results.mjs` is plain ESM tested with `node --test`
   (7 tests: ordering, filter, invalid files listed not shown, evidence join, path traversal refused, clause parsing).
   `check.mjs` now also runs web lint, `tsc`, the loader tests and `next build`. Checked in the browser on the 4 cases.
+- Slice 13: reviewer actions. On `human_review` and `fraud_review` claims only, the detail view has a form: covered,
+  not covered or request documents (no preselected choice), note required (max 2000 chars). A Server Action (Next.js
+  checks Origin against Host) calls `web/lib/reviews.mjs`, which validates again on the server and appends one line
+  to `results/review-log.jsonl`: claim_id, action, note, timestamp, machine decision reference (decision, route,
+  sha256 of the decision file). The decision file is never written; a test compares its bytes. Errors come back as
+  codes mapped to fixed French messages, never as text from the URL. History per claim, "Revu" marker in the queue.
+  `results/review-log.jsonl` is gitignored (local reviewer notes). 7 new `node --test` tests (14 web tests in all).
+  Browser check: a review was logged with the right hash; a blank note was refused by the server; an automatic
+  claim shows no form. The 9 build tracing warnings are gone (`turbopackIgnore` on the runtime paths).
 
 ## Next
-- Layer 3, Slice 13: reviewer actions appended to `results/review-log.jsonl` (see `docs/plan.md`).
+- Layer 3, Slice 14: evaluation dashboard from `results/metrics.json` (see `docs/plan.md`).
 - Fresh clone: run `npm --prefix web ci` before `node scripts/check.mjs`, or the web steps fail.
 - Do not re-score the test split after any change: it would no longer be held out.
 - Open tuning question (dev split only, never the test split): whether one strong signal should go to fraud review,

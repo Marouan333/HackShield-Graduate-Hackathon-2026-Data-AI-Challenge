@@ -23,3 +23,6 @@ private/
 
 # Generated evaluation splits: reproducible from the seed in eval/generate.py
 eval/generated/
+
+# Reviewer actions written by the review screen (local data, may hold notes)
+results/review-log.jsonl

@@ -12,6 +12,12 @@ export const ROUTE: Record<string, string> = {
   fraud_review: "Revue fraude",
 };
 
+export const REVIEW_ACTION: Record<string, string> = {
+  covered: "Couvert",
+  not_covered: "Non couvert",
+  request_documents: "Demande de pieces",
+};
+
 export const RISK: Record<string, string> = {
   low: "faible",
   medium: "moyen",
@@ -62,4 +68,11 @@ export function euros(value: number | null | undefined): string {
 
 export function percent(value: number | null | undefined): string {
   return typeof value === "number" ? `${Math.round(value * 100)} %` : "-";
+}
+
+const WHEN = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
+
+export function when(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso : WHEN.format(date);
 }

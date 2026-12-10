@@ -300,6 +300,114 @@ td.low {
   font-size: 14px;
 }
 
+.item-review {
+  grid-column: 1 / -1;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.review {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.review form {
+  display: grid;
+  gap: 10px;
+  max-width: 640px;
+}
+
+.review fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.review legend {
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.field textarea {
+  font: inherit;
+  color: var(--ink);
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  resize: vertical;
+}
+
+.review button {
+  justify-self: start;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--blue);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.review button:focus-visible,
+.field textarea:focus-visible,
+.choice input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.saved {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.review .warning {
+  margin: 0;
+}
+
+.history {
+  margin-top: 16px;
+}
+
+.history h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.history ol {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.history li p {
+  margin: 2px 0 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
 .empty {
   padding: 14px;
   color: var(--muted);
