@@ -4,7 +4,7 @@
 
 VeriClaim transforme un dossier de sinistre automobile en decision tracable. Chaque conclusion cite les preuves (`evidence_id`) et les clauses du contrat sur lesquelles elle repose. Un dossier incomplet, contradictoire ou illisible part en revue humaine ; un score de fraude n'est jamais presente comme une preuve.
 
-Etat : couches 1 (chaine hors ligne a base de regles) et 2 (vision, lecture de devis par modele local, mesures) terminees. La couche 3 (ecran de revue) est decrite dans [docs/spec.md](docs/spec.md) et [docs/plan.md](docs/plan.md).
+Etat : couches 1 (chaine hors ligne a base de regles) et 2 (vision, lecture de devis par modele local, mesures) terminees. Couche 3 en cours : l'ecran de revue en lecture seule est pret ; les actions du relecteur, le tableau de bord et le courrier sont decrits dans [docs/plan.md](docs/plan.md).
 
 ### Installer et lancer
 
@@ -42,6 +42,17 @@ Les quatre cas correspondent a `expected-results.json`. Le test [tests/test_synt
 L'ordre des etapes est fixe dans le code (`pipeline.py`) ; aucun modele ne choisit les controles.
 
 **Choix assume** : les controles de fraude ne tournent que pour les dossiers que le contrat pourrait payer. Un refus fonde sur le seul contrat (exclusion C-02, sinistre hors periode) n'utilise aucune piece contestee et ne recoit donc pas de score de fraude.
+
+### Ecran de revue (couche 3)
+
+Prerequis : Node.js 20 ou plus.
+
+```bash
+npm --prefix web ci
+npm --prefix web run dev     # puis ouvrir http://localhost:3000
+```
+
+A gauche, la file des dossiers, ceux a revoir en premier, filtrable par routage. A droite, le dossier choisi : decision proposee, montant, confiance, explication, points a verifier, preuves citees (source, contenu, confiance, methode de lecture) et texte des clauses citees. L'ecran lit `results/*.json` cote serveur et ne modifie aucun fichier. Un fichier de resultat invalide est signale en haut de page et n'est pas affiche.
 
 ### Modeles locaux optionnels (couche 2)
 

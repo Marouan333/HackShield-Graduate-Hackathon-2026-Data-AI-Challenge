@@ -2,9 +2,9 @@
   "name": "vericlaim",
   "private": true,
   "scripts": {
-    "lint": "uv run ruff check .",
-    "typecheck": "uv run python -m compileall -q src tests eval",
-    "test": "uv run pytest -q",
-    "build": "uv run python -c \"import vericlaim\""
+    "lint": "uv run ruff check . && npm --prefix web run lint",
+    "typecheck": "uv run python -m compileall -q src tests eval && cd web && npx tsc --noEmit",
+    "test": "uv run pytest -q && node --test \"web/lib/*.test.mjs\"",
+    "build": "uv run python -c \"import vericlaim\" && npm --prefix web run build"
   }
 }

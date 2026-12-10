@@ -71,10 +71,18 @@
   1.2 s / 4.8 s / 9.4 s. New metric `wrong_automatic_decisions` (automatic but wrong route, outcome or amount):
   0 of 13 automatic decisions in each of the 8 runs (dev and test, 240 claim runs). It was added after the test run
   and filled in from the saved outputs, without re-scoring the test split. README has the Layer 2 section in French.
+  Pushed to origin (47f281a).
+- Slice 12 (Layer 3 started): read-only review screen in `web/` (Next.js 16.5.1, App Router, TypeScript, no Tailwind,
+  system fonts, French). Queue on the left with route filters (review routes first), detail on the right: decision,
+  eligible amount, confidence ("Sans objet" when undetermined), fraud risk, error state, explanation, "Points a
+  verifier" (signals, never called proof), cited evidence table (low confidence in red, reading method), cited clauses
+  with their text from the contract markdown. Loader `web/lib/results.mjs` is plain ESM tested with `node --test`
+  (7 tests: ordering, filter, invalid files listed not shown, evidence join, path traversal refused, clause parsing).
+  `check.mjs` now also runs web lint, `tsc`, the loader tests and `next build`. Checked in the browser on the 4 cases.
 
 ## Next
-- Push Layer 2 to `origin` (waiting for the user's yes).
-- Layer 3, Slice 12: Next.js review screen, read-only (needs the user's yes for `create-next-app` in `web/`).
+- Layer 3, Slice 13: reviewer actions appended to `results/review-log.jsonl` (see `docs/plan.md`).
+- Fresh clone: run `npm --prefix web ci` before `node scripts/check.mjs`, or the web steps fail.
 - Do not re-score the test split after any change: it would no longer be held out.
 - Open tuning question (dev split only, never the test split): whether one strong signal should go to fraud review,
   and whether the zone check should accept synonyms. Decide with the user.
@@ -87,4 +95,4 @@
 
 ## Open questions
 - Exact deadline hour: noon or midnight on December 11. Planning for noon.
-- Installs still to confirm: `resvg-py` and `ollama pull qwen2.5vl:7b` (Slice 9), Next.js (Slice 12).
+- Installs: all approved and done (resvg-py, qwen2.5vl:7b, Next.js).
