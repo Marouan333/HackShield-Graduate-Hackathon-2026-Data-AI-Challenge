@@ -1,0 +1,88 @@
+{
+  "claim_id": "CLM-SYN-002",
+  "domain": "auto",
+  "evidences": [
+    {
+      "evidence_id": "ev-form-incident-date",
+      "source_type": "form",
+      "source_ref": "claim:CLM-SYN-002",
+      "claim": "Incident declared on 2026-11-20.",
+      "confidence": 1.0,
+      "attributes": {
+        "field": "incident_date",
+        "value": "2026-11-20"
+      }
+    },
+    {
+      "evidence_id": "ev-form-incident-type",
+      "source_type": "form",
+      "source_ref": "claim:CLM-SYN-002",
+      "claim": "Incident type declared as collision.",
+      "confidence": 1.0,
+      "attributes": {
+        "field": "incident_type",
+        "value": "collision"
+      }
+    },
+    {
+      "evidence_id": "ev-form-description",
+      "source_type": "form",
+      "source_ref": "claim:CLM-SYN-002",
+      "claim": "Declared description: Front impact at low speed.",
+      "confidence": 1.0,
+      "attributes": {
+        "field": "description",
+        "value": "Front impact at low speed."
+      }
+    },
+    {
+      "evidence_id": "ev-form-amount",
+      "source_type": "form",
+      "source_ref": "claim:CLM-SYN-002",
+      "claim": "Declared estimated amount 4200 EUR.",
+      "confidence": 1.0,
+      "attributes": {
+        "field": "estimated_amount_eur",
+        "value": 4200.0
+      }
+    },
+    {
+      "evidence_id": "ev-policy-terms",
+      "source_type": "contract",
+      "source_ref": "policy:POL-SYN-AUTO-002",
+      "claim": "Policy POL-SYN-AUTO-002 (auto-premium) runs from 2026-01-01 to 2026-12-31, covers collision_damage, theft, glass, deductible 500 EUR.",
+      "confidence": 1.0,
+      "attributes": {
+        "effective_from": "2026-01-01",
+        "effective_to": "2026-12-31",
+        "coverage": [
+          "collision_damage",
+          "theft",
+          "glass"
+        ],
+        "deductible_eur": 500.0
+      }
+    },
+    {
+      "evidence_id": "ev-image-damage-front-bumper",
+      "source_type": "image",
+      "source_ref": "damage-front-bumper.svg",
+      "claim": "Image damage-front-bumper.svg shows no notable damage.",
+      "confidence": 0.8,
+      "attributes": {
+        "damage_visible": false,
+        "zone": null,
+        "caption": "Vue avant synthetique sans dommage notable Vehicule vu de face avec un pare-chocs intact.",
+        "method": "svg_caption"
+      }
+    }
+  ],
+  "fraud": {
+    "score": 0.0,
+    "signals": []
+  },
+  "consistency": {
+    "status": "consistent",
+    "issues": []
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "claim_id": "CLM-SYN-003",
+  "decision": "undetermined",
+  "route": "fraud_review",
+  "fraud_score": 0.9,
+  "fraud_risk": "high",
+  "fraud_signals": [
+    "amount_far_above_estimate",
+    "estimate_dated_before_incident"
+  ],
+  "eligible_amount_eur": null,
+  "citations": [
+    "ev-form-amount",
+    "ev-pdf-estimate-amount",
+    "ev-form-incident-date",
+    "ev-pdf-estimate-date",
+    "ev-policy-terms",
+    "C-01",
+    "C-04"
+  ],
+  "confidence": 0.0,
+  "needs_human_review": true,
+  "explanation": "The incident falls within the policy period (clause C-01), but the file contains contradictions to check before any payment: The declared amount of 9800 EUR is 5.3 times the repair estimate of 1850 EUR. The repair estimate is dated 2026-11-18, before the declared incident date 2026-11-25. These signals call for a fraud review; they are not proof of fraud (clause C-04). No amount is proposed until a reviewer has checked them.",
+  "error_state": "needs_human_review"
+}

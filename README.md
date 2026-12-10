@@ -1,5 +1,55 @@
 # VeriClaim Hackathon
 
+## Notre prototype
+
+VeriClaim transforme un dossier de sinistre automobile en decision tracable. Chaque conclusion cite les preuves (`evidence_id`) et les clauses du contrat sur lesquelles elle repose. Un dossier incomplet, contradictoire ou illisible part en revue humaine ; un score de fraude n'est jamais presente comme une preuve.
+
+Etat : couche 1 terminee (chaine hors ligne, a base de regles, sans modele de langage). Les couches 2 (vision et mesures) et 3 (ecran de revue) sont decrites dans [docs/spec.md](docs/spec.md) et [docs/plan.md](docs/plan.md).
+
+### Installer et lancer
+
+Prerequis : Python 3.11 ou plus avec [uv](https://docs.astral.sh/uv/), Node.js pour le script de controle.
+
+```bash
+uv sync
+uv run vericlaim run data/synthetic-dataset/claims.json --out results
+node scripts/check.mjs
+```
+
+La commande `run` ecrit, pour chaque dossier, `results/<id>.json` (la decision) et `results/<id>.evidence.json` (l'EvidenceStore valide contre [contracts/evidence-store.schema.json](contracts/evidence-store.schema.json)). Un exemple est dans [results/example-decision.json](results/example-decision.json). `node scripts/check.mjs` lance le lint, la compilation et les tests. Le hook `.githooks/pre-commit` ajoute un controle des secrets (gitleaks) puis ce meme script a chaque commit.
+
+### Resultats sur les quatre cas synthetiques
+
+| Cas | Decision | Routage | Risque de fraude | Citations principales |
+| --- | --- | --- | --- | --- |
+| `CLM-SYN-001` | `covered`, 1550 EUR (devis 1850 moins franchise 300) | automatique | faible | C-01, C-05 |
+| `CLM-SYN-002` | `undetermined`, aucune image ne montre de dommage et aucun devis | revue humaine | inconnu | C-03 |
+| `CLM-SYN-003` | `undetermined`, montant declare 5,3 fois le devis, devis date avant le sinistre | revue fraude | eleve (0,9) | C-01, C-04 |
+| `CLM-SYN-004` | `not_covered`, panne mecanique exclue | automatique | faible | C-02 |
+
+Les quatre cas correspondent a `expected-results.json`. Le test [tests/test_synthetic_cases.py](tests/test_synthetic_cases.py) le verifie a chaque controle.
+
+### Comment la chaine decide
+
+1. **Validation** (`validate.py`) : chaque piece jointe est verifiee avant lecture. Fichier absent, type non pris en charge, chemin hors du dossier `data/` ou police inconnue donnent `invalid_input` ; fichier vide ou binaire donne `low_quality`. Le dossier part en revue humaine, sans plantage.
+2. **Extraction** (`extract.py`) : formulaire, conditions de la police, devis (montant, date, zone) et legendes des images SVG deviennent des preuves `ev-...`.
+3. **Controles** (`consistency.py`, `fraud.py`) : trois contradictions nommees, chacune liee a ses preuves. Le score est une somme de poids fixes (0,45 ; 0,45 ; 0,3) plafonnee a 1. A partir de 0,6 : revue fraude ; en dessous, avec au moins un signal : revue humaine.
+4. **Schema** : l'EvidenceStore est valide contre le schema officiel ; un echec donne `extraction_failed`.
+5. **Arbitre** (`arbiter.py`) : il ne recoit que l'EvidenceStore valide, jamais les fichiers bruts. Un test supprime les fichiers et interdit toute lecture disque pendant la decision.
+6. **Verification des citations** (`citations.py`) : un `evidence_id` ou une clause inconnus rejettent la decision (`citation_invalid`) et le dossier part en revue humaine.
+
+L'ordre des etapes est fixe dans le code (`pipeline.py`) ; aucun modele ne choisit les controles.
+
+**Choix assume** : les controles de fraude ne tournent que pour les dossiers que le contrat pourrait payer. Un refus fonde sur le seul contrat (exclusion C-02, sinistre hors periode) n'utilise aucune piece contestee et ne recoit donc pas de score de fraude.
+
+### Limites actuelles
+
+- Les images sont lues par leur legende SVG, pas par un modele de vision (prevu en couche 2).
+- Le devis est un texte au format `Cle: valeur` ; un autre format ne produit aucune preuve, ce qui mene a une revue humaine.
+- Seuils et poids fixes a la main sur quatre cas ; ils seront mesures sur un jeu genere en couche 2.
+
+## Sujet du hackathon (kit de depart)
+
 VeriClaim est un prototype de tri et d'arbitrage de sinistres d'assurance. Le systeme recoit un dossier de sinistre automobile et produit une decision traceable, un score de risque de fraude et un projet de lettre.
 
 Ce depot est le kit de depart des equipes. Il contient le sujet, le perimetre recommande, les contrats d'echange, un dossier de demonstration et la grille d'evaluation.

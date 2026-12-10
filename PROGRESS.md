@@ -24,10 +24,17 @@
   outside the policy period) uses no contested document, so it gets no fraud score. Without this, CLM-SYN-004 would be
   flagged because it reuses the sample estimate (3100 vs 1850 EUR, estimate dated before the incident).
 - All four synthetic cases now match `expected-results.json`.
+- Slice 6 (Layer 1 closed): `tests/test_synthetic_cases.py` checks the four cases against `expected-results.json` on
+  every run. `results/` holds the decision and EvidenceStore for each case, and `results/example-decision.json` is
+  tested to equal the current output for CLM-SYN-001. README has a French section on install, run, results, how the
+  chain decides, and limits, above the organizers' kit text.
 
 ## Next
-- Slice 6: Layer 1 closing. Test reading `expected-results.json`, `results/example-decision.json`, README, then push
-  Layer 1 to `origin` (ask first).
+- Push Layer 1 to `origin` (waiting for the user's yes).
+- Slice 7: seeded generator (`eval/generate.py`) with dev and test splits, and `eval/evaluate.py` with the metrics
+  from RESULTS_EXPECTATIONS.md.
+- After regenerating `results/`, copy `results/CLM-SYN-001.json` to `results/example-decision.json` or the test fails.
+- Decision explanations are in English; the jury reads French. Decide before the demo whether to translate them.
 
 ## How to check
 - `node scripts/check.mjs` (needs uv, node and gitleaks on PATH)
