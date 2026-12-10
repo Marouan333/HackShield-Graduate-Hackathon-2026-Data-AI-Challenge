@@ -8,8 +8,11 @@
   EvidenceStore per claim. CLM-SYN-004 is `not_covered`, cites C-02. The arbiter is tested blind (raw files deleted,
   file access forbidden). The EvidenceStore is checked against the official schema with `jsonschema`.
 
+- Slice 2: clauses parsed from `contracts/*.md`. Every arbiter output goes through the citation checker: an unknown
+  `ev-` id or clause, or a conclusion without both evidence and a clause, gives `citation_invalid` and human review.
+
 ## Next
-- Slice 2: parse contract clauses, citation checker (unknown evidence id or clause gives `citation_invalid`).
+- Slice 3: estimate text and SVG caption extraction, deductible. CLM-SYN-001 covered, 1550 EUR, cites C-01 and C-05.
 
 ## How to check
 - `node scripts/check.mjs` (needs uv, node and gitleaks on PATH)

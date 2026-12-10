@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 
 from vericlaim import arbiter, extract
+from vericlaim.citations import citation_problems
+from vericlaim.contract import Clause, load_clauses
 from vericlaim.evidence import schema_errors
 from vericlaim.loader import load_claims
 from vericlaim.models import Claim, Consistency, Decision, EvidenceStore, Fraud, Policy
@@ -24,22 +26,39 @@ def store_as_dict(store: EvidenceStore) -> dict:
     return store.model_dump(exclude_none=True)
 
 
-def process(claim: Claim, policies: dict[str, Policy], base_dir: Path) -> tuple[EvidenceStore, Decision]:
+def _to_human(claim_id: str, error_state: str, explanation: str) -> Decision:
+    return Decision(
+        claim_id=claim_id,
+        decision="undetermined",
+        route="human_review",
+        fraud_score=None,
+        fraud_risk="unknown",
+        confidence=0.0,
+        needs_human_review=True,
+        explanation=explanation,
+        error_state=error_state,
+    )
+
+
+def process(
+    claim: Claim, policies: dict[str, Policy], clauses: dict[str, Clause], base_dir: Path
+) -> tuple[EvidenceStore, Decision]:
     store = build_store(claim, policies, base_dir)
     errors = schema_errors(store_as_dict(store))
     if errors:
-        return store, Decision(
-            claim_id=claim.claim_id,
-            decision="undetermined",
-            route="human_review",
-            fraud_score=None,
-            fraud_risk="unknown",
-            confidence=0.0,
-            needs_human_review=True,
-            explanation="The evidence failed schema validation: " + "; ".join(errors),
-            error_state="extraction_failed",
+        return store, _to_human(
+            claim.claim_id, "extraction_failed", "The evidence failed schema validation: " + "; ".join(errors)
         )
-    return store, arbiter.decide(store)
+
+    decision = arbiter.decide(store)
+    problems = citation_problems(decision, store, clauses)
+    if problems:
+        return store, _to_human(
+            claim.claim_id,
+            "citation_invalid",
+            f"The proposed '{decision.decision}' decision was rejected: " + "; ".join(problems) + ".",
+        )
+    return store, decision
 
 
 def run_claims(claims_path: Path, out_dir: Path) -> list[Decision]:
@@ -47,9 +66,10 @@ def run_claims(claims_path: Path, out_dir: Path) -> list[Decision]:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     claims, policies = load_claims(claims_path)
+    clauses = load_clauses(claims_path.parent / "contracts")
     decisions = []
     for claim in claims:
-        store, decision = process(claim, policies, claims_path.parent)
+        store, decision = process(claim, policies, clauses, claims_path.parent)
         _write(out_dir / f"{claim.claim_id}.evidence.json", store_as_dict(store))
         _write(out_dir / f"{claim.claim_id}.json", decision.model_dump())
         decisions.append(decision)
