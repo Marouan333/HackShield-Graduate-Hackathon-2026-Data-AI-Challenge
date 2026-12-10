@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from vericlaim import arbiter, consistency, extract, fraud
+from vericlaim import arbiter, consistency, extract, fraud, vision
 from vericlaim.citations import citation_problems
 from vericlaim.contract import Clause, load_clauses
 from vericlaim.evidence import schema_errors
@@ -13,10 +13,11 @@ from vericlaim.validate import Problem, check_attachment
 
 # Which extractor reads which file type. Code decides; no model chooses the checks.
 READERS = {".svg": extract.from_image, ".txt": extract.from_estimate}
+VISION_READERS = {**READERS, ".svg": vision.from_image}
 
 
 def build_store(
-    claim: Claim, policies: dict[str, Policy], base_dir: Path
+    claim: Claim, policies: dict[str, Policy], base_dir: Path, use_vision: bool = False
 ) -> tuple[EvidenceStore, list[Problem]]:
     """Check the inputs, then run the extractors on what passed.
 
@@ -38,7 +39,8 @@ def build_store(
         if problem:
             problems.append(problem)
             continue
-        evidences += READERS[path.suffix.lower()](path, path.name)
+        readers = VISION_READERS if use_vision else READERS
+        evidences += readers[path.suffix.lower()](path, path.name)
     store = EvidenceStore(
         claim_id=claim.claim_id,
         evidences=evidences,
@@ -82,8 +84,9 @@ def process(
     policies: dict[str, Policy],
     clauses: dict[str, Clause],
     base_dir: Path,
+    vision: bool = False,
 ) -> tuple[EvidenceStore, Decision]:
-    store, problems = build_store(claim, policies, base_dir)
+    store, problems = build_store(claim, policies, base_dir, use_vision=vision)
     if problems:
         worst = (
             "invalid_input"
@@ -119,7 +122,9 @@ def process(
     return store, decision
 
 
-def run_claims(claims_path: Path, out_dir: Path) -> list[Decision]:
+def run_claims(
+    claims_path: Path, out_dir: Path, vision: bool = False
+) -> list[Decision]:
     claims_path = Path(claims_path)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -127,7 +132,7 @@ def run_claims(claims_path: Path, out_dir: Path) -> list[Decision]:
     clauses = load_clauses(claims_path.parent / "contracts")
     decisions = []
     for claim in claims:
-        store, decision = process(claim, policies, clauses, claims_path.parent)
+        store, decision = process(claim, policies, clauses, claims_path.parent, vision)
         _write(out_dir / f"{claim.claim_id}.evidence.json", store_as_dict(store))
         _write(out_dir / f"{claim.claim_id}.json", decision.model_dump())
         decisions.append(decision)

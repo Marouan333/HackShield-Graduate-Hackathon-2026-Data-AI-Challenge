@@ -24,9 +24,14 @@ def main(argv: list[str] | None = None) -> int:
         default=Path("results"),
         help="Output folder (default: results).",
     )
+    run.add_argument(
+        "--vision",
+        action="store_true",
+        help="Judge photos with the local vision model (Ollama); the caption reading stays as a check.",
+    )
     args = parser.parse_args(argv)
 
-    for d in run_claims(args.claims, args.out):
+    for d in run_claims(args.claims, args.out, vision=args.vision):
         print(
             f"{d.claim_id}: {d.decision} / {d.route} / risk {d.fraud_risk} / cites {', '.join(d.citations) or '-'}"
         )

@@ -35,7 +35,7 @@ API_COST_PER_CLAIM_EUR = (
 )
 
 
-def evaluate(split_dir: Path, out_dir: Path) -> dict:
+def evaluate(split_dir: Path, out_dir: Path, vision: bool = False) -> dict:
     split_dir, out_dir = Path(split_dir), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     claims, policies = load_claims(split_dir / "claims.json")
@@ -48,7 +48,7 @@ def evaluate(split_dir: Path, out_dir: Path) -> dict:
     rows = []
     for claim in claims:
         started = time.perf_counter()
-        store, decision = process(claim, policies, clauses, split_dir)
+        store, decision = process(claim, policies, clauses, split_dir, vision)
         latency = (time.perf_counter() - started) * 1000
         _write(out_dir / f"{claim.claim_id}.json", decision.model_dump())
         _write(out_dir / f"{claim.claim_id}.evidence.json", store_as_dict(store))
@@ -263,23 +263,31 @@ def write_report(results_dir: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--split", choices=["dev", "test"], required=True)
+    parser.add_argument(
+        "--vision",
+        action="store_true",
+        help="Judge photos with the local vision model.",
+    )
     args = parser.parse_args()
+    key = f"{args.split} + vision" if args.vision else args.split
     split_dir = ROOT / "eval" / "generated" / args.split
     if not (split_dir / "labels.json").exists():
         raise SystemExit(
             f"Generate the split first: uv run python eval/generate.py --seed {args.split}"
         )
-    result = evaluate(split_dir, split_dir / "results")
+    result = evaluate(
+        split_dir, split_dir / f"results-{key.replace(' + ', '-')}", args.vision
+    )
     metrics_path = ROOT / "results" / "metrics.json"
     all_metrics = (
         json.loads(metrics_path.read_text(encoding="utf-8"))
         if metrics_path.exists()
         else {}
     )
-    all_metrics[args.split] = result
+    all_metrics[key] = result
     metrics_path.write_text(json.dumps(all_metrics, indent=2) + "\n", encoding="utf-8")
     write_report(ROOT / "results")
-    print(to_markdown({args.split: result}))
+    print(to_markdown({key: result}))
 
 
 if __name__ == "__main__":
