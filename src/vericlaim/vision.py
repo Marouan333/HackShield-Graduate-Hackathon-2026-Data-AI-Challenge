@@ -26,7 +26,9 @@ from vericlaim.models import Evidence
 
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
 VISION_MODEL = os.environ.get("VERICLAIM_VISION_MODEL", "qwen2.5vl:7b")
-TIMEOUT_S = 300  # the first call loads the model into memory (about 3 minutes on this machine)
+TIMEOUT_S = (
+    300  # the first call loads the model into memory (about 3 minutes on this machine)
+)
 RENDER_WIDTH = 768
 EXTERNAL_REFERENCE = re.compile(
     r"\bhref\s*=|<!ENTITY|@import|url\(\s*['\"]?(?!#)", re.IGNORECASE
@@ -148,7 +150,12 @@ def from_image(
     }
     seen = "visible damage" if result.damage_visible else "no visible damage"
     claim = f"The vision model sees {seen} in image {ref}"
+    # The model's own confidence is poorly calibrated (it often says 0.5 when it is right).
+    # Two independent readings that agree are stronger evidence than either alone.
     confidence = min(result.confidence, 0.9)
+    if has_caption and caption_damage == result.damage_visible:
+        confidence = min(max(confidence, caption_ev.confidence), 0.9)
+        claim += ", in agreement with the image caption"
     if has_caption and caption_damage != result.damage_visible:
         attributes["damage_visible"] = None
         claim += ", but the image caption says the opposite: the two readings disagree"

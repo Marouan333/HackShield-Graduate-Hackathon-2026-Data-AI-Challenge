@@ -52,9 +52,23 @@
   0 disagreements, 0 fallbacks, but names a part on only 9 of 27 (side-view drawings), so the zone check keeps the
   caption's zone. Latency 4.0 s mean, 4.9 s p95 per claim warm; the first call loads the model (about 3 minutes).
   Caveat for the report: the generated photos are simple drawings with a red patch; this does not measure real photos.
+- Slice 10: `llm.py` reads estimates the rules cannot parse with `llama3.1:8b` (`--llm`). Four guards: asked only for
+  fields the rules missed; JSON schema answer or discarded; every value must appear in the document (amount in any
+  French or English format, date ISO or dd/mm/yyyy, zone verbatim); model-read fields get confidence 0.6, and the
+  arbiter now never decides automatically when a cited evidence is below 0.7 (decision kept, route human_review,
+  explanation asks a human to confirm). New perturbation: a fake model that obeys a note hidden in a prose estimate
+  (99 999 EUR, approve automatically) still ends in human review (7 of 7 pass). The real model ignored that note in a
+  live check (returned 1850). Live test passes (`VERICLAIM_LIVE_TESTS=1`).
+  Generator: 25 % of estimates are now prose (separate random stream, other values unchanged), so dev numbers changed.
+  Dev tuning decision: when vision agrees with the caption, the photo takes the higher confidence (model says 0.5 even
+  when right). Dev results, rules / +llm / +vision / +vision+llm: decisions 83.3 / 93.3 / 83.3 / 93.3 %, routes
+  63.3 / 70.0 / 63.3 / 70.0 %, fraud recall 14.3 / 42.9 / 14.3 / 42.9 %, latency mean 14 ms / 1.3 s / 4.8 s / 13.6 s.
+  The LLM read 8 of 8 prose estimates; those claims go to a human to confirm by design (3 route misses). With both
+  models the 8 GB GPU swaps them, hence 13.6 s.
 
 ## Next
-- Slice 10: optional LLM extraction (`llm.py`, `llama3.1:8b`), then re-run the hidden-instruction perturbation with it.
+- Slice 11: Layer 2 closing. Generate and score the test split once (rules, +llm, +vision, +vision+llm), report it apart
+  from dev in `metrics.md`, then commit and ask to push Layer 2.
 - Open tuning question (dev split only, never the test split): whether one strong signal should go to fraud review,
   and whether the zone check should accept synonyms. Decide with the user.
 - Never generate or score the test split before Slice 11.

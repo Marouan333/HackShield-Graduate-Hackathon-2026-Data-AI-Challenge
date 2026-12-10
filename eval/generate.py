@@ -140,7 +140,30 @@ def _estimate(
     )
 
 
-def _case(split: str, number: int, scenario: str, rng: random.Random, out: Path):
+FREE_FORMAT_SHARE = (
+    0.25  # estimates written as prose, which the rule extractor cannot read
+)
+
+
+def _free_format(ref: str, zone_text: str, amount: float, when: date) -> str:
+    whole, cents = f"{amount:.2f}".split(".")
+    money = f"{int(whole):,}".replace(",", " ") + ("" if cents == "00" else f",{cents}")
+    return (
+        f"Garage fictif, devis {ref}\n"
+        f"Devis etabli le {when.day:02d}/{when.month:02d}/{when.year} pour la reparation : "
+        f"{zone_text}.\n"
+        f"Total a payer : {money} euros TTC, pieces et main d'oeuvre comprises.\n"
+    )
+
+
+def _case(
+    split: str,
+    number: int,
+    scenario: str,
+    rng: random.Random,
+    out: Path,
+    style_rng: random.Random,
+):
     claim_id = f"GEN-{split.upper()}-{number:03d}"
     policy_id = f"POL-GEN-{split.upper()}-{number:03d}"
     start = date(2026, rng.randint(1, 3), 1)
@@ -224,6 +247,10 @@ def _case(split: str, number: int, scenario: str, rng: random.Random, out: Path)
     if attach_estimate:
         name = f"attachments/{claim_id.lower()}-devis.txt"
         text = _estimate(f"DEV-{claim_id}", zone_text, estimate, estimate_date, rng)
+        # A separate random stream, so adding this did not change any other generated value.
+        if style_rng.random() < FREE_FORMAT_SHARE:
+            text = _free_format(f"DEV-{claim_id}", zone_text, estimate, estimate_date)
+            label["estimate_format"] = "free"
         (out / name).write_text(text, encoding="utf-8")
         attachments.append(name)
 
@@ -253,7 +280,10 @@ def generate(split: str, out: Path, n: int = 30) -> Path:
     (out / "contracts").mkdir()
     shutil.copyfile(CONTRACT, out / "contracts" / CONTRACT.name)
     rng = random.Random(SEEDS[split])
-    cases = [_case(split, i + 1, s, rng, out) for i, s in enumerate(_plan(n, rng))]
+    style_rng = random.Random(SEEDS[split] + 1)
+    cases = [
+        _case(split, i + 1, s, rng, out, style_rng) for i, s in enumerate(_plan(n, rng))
+    ]
     for name, items in (("claims", 0), ("policies", 1), ("labels", 2)):
         data = [case[items] for case in cases]
         (out / f"{name}.json").write_text(

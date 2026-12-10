@@ -29,9 +29,14 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Judge photos with the local vision model (Ollama); the caption reading stays as a check.",
     )
+    run.add_argument(
+        "--llm",
+        action="store_true",
+        help="Read estimates the rules cannot parse with the local text model (Ollama).",
+    )
     args = parser.parse_args(argv)
 
-    for d in run_claims(args.claims, args.out, vision=args.vision):
+    for d in run_claims(args.claims, args.out, vision=args.vision, llm=args.llm):
         print(
             f"{d.claim_id}: {d.decision} / {d.route} / risk {d.fraud_risk} / cites {', '.join(d.citations) or '-'}"
         )

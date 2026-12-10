@@ -96,3 +96,19 @@ def test_live_model_sees_the_red_damage_zone():
     with open(LEFT, encoding="utf-8") as f:
         result = vision.ask_ollama(vision.render_png(f.read()))
     assert result.damage_visible is True
+
+
+def test_agreement_with_the_caption_lifts_a_low_model_confidence():
+    [ev] = vision.from_image(LEFT, "damage-left-side.svg", ask=answer(True, None, 0.5))
+    assert ev.confidence == 0.8
+    assert "agreement" in ev.claim
+
+
+def test_without_a_caption_the_model_confidence_stands(tmp_path):
+    photo = tmp_path / "photo.svg"
+    photo.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>',
+        encoding="utf-8",
+    )
+    [ev] = vision.from_image(photo, "photo.svg", ask=answer(True, None, 0.5))
+    assert ev.confidence == 0.5

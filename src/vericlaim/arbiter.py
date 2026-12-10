@@ -9,6 +9,9 @@ from vericlaim.models import Decision, EvidenceStore
 
 LOW_RISK_BELOW = 0.3
 HIGH_RISK_FROM = 0.6
+# An automatic decision needs every cited piece of evidence at or above this confidence.
+# Fields read by a language model (0.6) therefore always reach a human.
+MIN_AUTOMATIC_CONFIDENCE = 0.7
 
 
 def fraud_risk(score: float) -> str:
@@ -83,6 +86,31 @@ def contract_refusal(store: EvidenceStore) -> Decision | None:
 
 
 def decide(store: EvidenceStore) -> Decision:
+    decision = _decide_by_rules(store)
+    if decision.route != "automatic":
+        return decision
+    weak = [
+        e
+        for evidence_id in decision.citations
+        if (e := store.get(evidence_id)) and e.confidence < MIN_AUTOMATIC_CONFIDENCE
+    ]
+    if not weak:
+        return decision
+    listed = ", ".join(f"{e.evidence_id} ({e.confidence:g})" for e in weak)
+    return decision.model_copy(
+        update={
+            "route": "human_review",
+            "needs_human_review": True,
+            "confidence": min(decision.confidence, *(e.confidence for e in weak)),
+            "error_state": "needs_human_review",
+            "explanation": decision.explanation
+            + f" Some cited evidence was read with low confidence ({listed}): a human must "
+            "confirm it before the decision is applied.",
+        }
+    )
+
+
+def _decide_by_rules(store: EvidenceStore) -> Decision:
     refusal = contract_refusal(store)
     if refusal:
         return refusal

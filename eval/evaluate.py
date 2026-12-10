@@ -35,7 +35,9 @@ API_COST_PER_CLAIM_EUR = (
 )
 
 
-def evaluate(split_dir: Path, out_dir: Path, vision: bool = False) -> dict:
+def evaluate(
+    split_dir: Path, out_dir: Path, vision: bool = False, llm: bool = False
+) -> dict:
     split_dir, out_dir = Path(split_dir), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     claims, policies = load_claims(split_dir / "claims.json")
@@ -48,7 +50,7 @@ def evaluate(split_dir: Path, out_dir: Path, vision: bool = False) -> dict:
     rows = []
     for claim in claims:
         started = time.perf_counter()
-        store, decision = process(claim, policies, clauses, split_dir, vision)
+        store, decision = process(claim, policies, clauses, split_dir, vision, llm)
         latency = (time.perf_counter() - started) * 1000
         _write(out_dir / f"{claim.claim_id}.json", decision.model_dump())
         _write(out_dir / f"{claim.claim_id}.evidence.json", store_as_dict(store))
@@ -306,15 +308,26 @@ def main() -> None:
         action="store_true",
         help="Judge photos with the local vision model.",
     )
+    parser.add_argument(
+        "--llm",
+        action="store_true",
+        help="Read prose estimates with the local text model.",
+    )
     args = parser.parse_args()
-    key = f"{args.split} + vision" if args.vision else args.split
+    key = " + ".join(
+        [args.split]
+        + [name for name, on in (("vision", args.vision), ("llm", args.llm)) if on]
+    )
     split_dir = ROOT / "eval" / "generated" / args.split
     if not (split_dir / "labels.json").exists():
         raise SystemExit(
             f"Generate the split first: uv run python eval/generate.py --seed {args.split}"
         )
     result = evaluate(
-        split_dir, split_dir / f"results-{key.replace(' + ', '-')}", args.vision
+        split_dir,
+        split_dir / f"results-{key.replace(' + ', '-')}",
+        args.vision,
+        args.llm,
     )
     metrics_path = ROOT / "results" / "metrics.json"
     all_metrics = (
