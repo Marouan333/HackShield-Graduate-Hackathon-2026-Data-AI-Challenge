@@ -65,10 +65,17 @@
   63.3 / 70.0 / 63.3 / 70.0 %, fraud recall 14.3 / 42.9 / 14.3 / 42.9 %, latency mean 14 ms / 1.3 s / 4.8 s / 13.6 s.
   The LLM read 8 of 8 prose estimates; those claims go to a human to confirm by design (3 route misses). With both
   models the 8 GB GPU swaps them, hence 13.6 s.
+- Slice 11 (Layer 2 closed): the test split was generated for the first time and scored once in 4 modes, with no
+  change to code or thresholds afterwards. Test, rules / +llm / +vision / +both: decisions 83.3 / 93.3 / 83.3 / 93.3 %,
+  routes 70 % in all modes, fraud review precision 100 % recall 42.9 %, invalid citations 0 %, latency mean 23 ms /
+  1.2 s / 4.8 s / 9.4 s. New metric `wrong_automatic_decisions` (automatic but wrong route, outcome or amount):
+  0 of 13 automatic decisions in each of the 8 runs (dev and test, 240 claim runs). It was added after the test run
+  and filled in from the saved outputs, without re-scoring the test split. README has the Layer 2 section in French.
 
 ## Next
-- Slice 11: Layer 2 closing. Generate and score the test split once (rules, +llm, +vision, +vision+llm), report it apart
-  from dev in `metrics.md`, then commit and ask to push Layer 2.
+- Push Layer 2 to `origin` (waiting for the user's yes).
+- Layer 3, Slice 12: Next.js review screen, read-only (needs the user's yes for `create-next-app` in `web/`).
+- Do not re-score the test split after any change: it would no longer be held out.
 - Open tuning question (dev split only, never the test split): whether one strong signal should go to fraud review,
   and whether the zone check should accept synonyms. Decide with the user.
 - Never generate or score the test split before Slice 11.

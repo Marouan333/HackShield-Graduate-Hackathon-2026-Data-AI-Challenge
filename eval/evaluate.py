@@ -108,6 +108,10 @@ def evaluate(
         "decision_accuracy": metrics.accuracy(true_decisions, predicted_decisions),
         "route_accuracy": metrics.accuracy(true_routes, predicted_routes),
         "exact_match": (len(rows) - len(misses)) / len(rows),
+        "automatic_decisions": sum(r == "automatic" for r in predicted_routes),
+        "wrong_automatic_decisions": wrong_automatic(
+            [(r["label"], r["decision"]) for r in rows]
+        ),
         "human_review_rate": sum(r != "automatic" for r in predicted_routes)
         / len(rows),
         "invalid_citation_rate": sum(not r["citations_ok"] for r in rows) / len(rows),
@@ -143,6 +147,23 @@ def evaluate(
         "images": _image_metrics([pair for r in rows for pair in r["images"]]),
         "misses": misses,
     }
+
+
+def wrong_automatic(pairs: list) -> list[str]:
+    """Claims decided automatically that should not have been, or with the wrong outcome or amount."""
+    return [
+        label["claim_id"]
+        for label, d in pairs
+        if d.route == "automatic"
+        and (
+            label["route"] != "automatic"
+            or label["decision"] != d.decision
+            or (
+                d.decision == "covered"
+                and d.eligible_amount_eur != label.get("eligible_amount_eur")
+            )
+        )
+    ]
 
 
 def _image_metrics(pairs: list) -> dict:
@@ -206,6 +227,10 @@ def to_markdown(all_metrics: dict) -> str:
             f"| Decision accuracy | {_pct(m['decision_accuracy'])} |",
             f"| Route accuracy | {_pct(m['route_accuracy'])} |",
             f"| Decision and route both right | {_pct(m['exact_match'])} |",
+            (
+                f"| Automatic decisions / wrong ones | {m['automatic_decisions']} / "
+                f"{len(m['wrong_automatic_decisions'])} |"
+            ),
             f"| Human or fraud review rate | {_pct(m['human_review_rate'])} |",
             f"| Decisions with an invalid citation | {_pct(m['invalid_citation_rate'])} |",
             f"| Required clauses cited | {_pct(m['required_clause_rate'])} |",

@@ -4,7 +4,7 @@
 
 VeriClaim transforme un dossier de sinistre automobile en decision tracable. Chaque conclusion cite les preuves (`evidence_id`) et les clauses du contrat sur lesquelles elle repose. Un dossier incomplet, contradictoire ou illisible part en revue humaine ; un score de fraude n'est jamais presente comme une preuve.
 
-Etat : couche 1 terminee (chaine hors ligne, a base de regles, sans modele de langage). Les couches 2 (vision et mesures) et 3 (ecran de revue) sont decrites dans [docs/spec.md](docs/spec.md) et [docs/plan.md](docs/plan.md).
+Etat : couches 1 (chaine hors ligne a base de regles) et 2 (vision, lecture de devis par modele local, mesures) terminees. La couche 3 (ecran de revue) est decrite dans [docs/spec.md](docs/spec.md) et [docs/plan.md](docs/plan.md).
 
 ### Installer et lancer
 
@@ -37,16 +37,54 @@ Les quatre cas correspondent a `expected-results.json`. Le test [tests/test_synt
 4. **Schema** : l'EvidenceStore est valide contre le schema officiel ; un echec donne `extraction_failed`.
 5. **Arbitre** (`arbiter.py`) : il ne recoit que l'EvidenceStore valide, jamais les fichiers bruts. Un test supprime les fichiers et interdit toute lecture disque pendant la decision.
 6. **Verification des citations** (`citations.py`) : un `evidence_id` ou une clause inconnus rejettent la decision (`citation_invalid`) et le dossier part en revue humaine.
+7. **Seuil de confiance** : l'arbitre ne decide jamais automatiquement si une preuve citee a une confiance inferieure a 0,7. La decision proposee est conservee et un humain la confirme.
 
 L'ordre des etapes est fixe dans le code (`pipeline.py`) ; aucun modele ne choisit les controles.
 
 **Choix assume** : les controles de fraude ne tournent que pour les dossiers que le contrat pourrait payer. Un refus fonde sur le seul contrat (exclusion C-02, sinistre hors periode) n'utilise aucune piece contestee et ne recoit donc pas de score de fraude.
 
+### Modeles locaux optionnels (couche 2)
+
+Les deux options utilisent [Ollama](https://ollama.com) en local ; aucune donnee ne quitte la machine et le cout d'API est nul. Sans Ollama, la chaine fonctionne a base de regles.
+
+```bash
+ollama pull qwen2.5vl:7b    # vision, environ 6 Go
+ollama pull llama3.1:8b     # lecture de devis, environ 5 Go
+uv run vericlaim run data/synthetic-dataset/claims.json --out results --vision --llm
+```
+
+- **`--vision`** (`vision.py`) : chaque photo est rendue en PNG et jugee par `qwen2.5vl:7b`. La legende du fichier reste une seconde lecture independante : si les deux divergent sur la presence d'un dommage, la photo est jugee incertaine et le dossier part en revue humaine. Modele indisponible ou reponse hors format : la legende est utilisee et l'erreur est notee dans la preuve.
+- **`--llm`** (`llm.py`) : `llama3.1:8b` lit les devis rediges en texte libre que les regles ne savent pas lire. Quatre garde-fous : il n'est interroge que pour les champs manquants ; sa reponse doit respecter un schema JSON ; chaque valeur doit figurer dans le document ; ses lectures ont une confiance de 0,6, donc un humain confirme toujours.
+
+Le modele decrit une image ou lit un champ. Il ne decide jamais de la couverture, du routage ni des controles a executer.
+
+### Mesures
+
+```bash
+uv run python eval/generate.py --seed dev      # 30 dossiers etiquetes, jeu de reglage
+uv run python eval/evaluate.py --split dev [--vision] [--llm]
+uv run python eval/perturb.py                  # 7 perturbations
+```
+
+Les etiquettes viennent du scenario genere (ce qui s'est vraiment passe), pas des regles. Le jeu `test` (graine distincte) n'a ete genere et mesure qu'une fois, a la fin de la couche 2, sans reglage ensuite. Resultats complets : [results/metrics.md](results/metrics.md).
+
+| Jeu `test` (30 dossiers, non vu) | Regles | + LLM | + vision | + vision + LLM |
+| --- | --- | --- | --- | --- |
+| Exactitude des decisions | 83,3 % | 93,3 % | 83,3 % | 93,3 % |
+| Exactitude du routage | 70,0 % | 70,0 % | 70,0 % | 70,0 % |
+| Decisions automatiques / erronees | 13 / 0 | 13 / 0 | 13 / 0 | 13 / 0 |
+| Citations invalides | 0 % | 0 % | 0 % | 0 % |
+| Revue fraude : precision / rappel | 100 % / 42,9 % | 100 % / 42,9 % | 100 % / 42,9 % | 100 % / 42,9 % |
+| Latence moyenne / p95 | 23 ms / 56 ms | 1,2 s / 4,6 s | 4,8 s / 5,9 s | 9,4 s / 25,0 s |
+
+Aucune decision automatique erronee sur les 240 passages (dev et test, quatre modes). Toutes les erreurs envoient un dossier vers un humain : fraudes a une seule contradiction orientees en revue humaine plutot qu'en revue fraude, devis qui nomme la piece autrement, lectures par le modele a confirmer. Les 7 perturbations (fichier absent, date modifiee, fichier illisible, citation inventee, instructions cachees dans un devis, y compris lues par un modele qui leur obeit) finissent toutes dans l'etat attendu.
+
 ### Limites actuelles
 
-- Les images sont lues par leur legende SVG, pas par un modele de vision (prevu en couche 2).
-- Le devis est un texte au format `Cle: valeur` ; un autre format ne produit aucune preuve, ce qui mene a une revue humaine.
-- Seuils et poids fixes a la main sur quatre cas ; ils seront mesures sur un jeu genere en couche 2.
+- Les photos generees sont des dessins avec une zone rouge : la vision y voit le dommage 27 fois sur 27, mais cela ne mesure pas des photos reelles (VehiDE non utilise). Elle nomme la piece abimee dans 9 cas sur 27 seulement ; la zone vient donc de la legende.
+- Une fraude a une seule contradiction part en revue humaine, pas en revue fraude (rappel 42,9 %). Poids et seuils ont ete fixes avant le jeu de test et n'ont pas ete regles dessus.
+- La confiance annoncee par le modele de vision est mal calibree (souvent 0,5 quand il a raison) ; c'est l'accord avec la legende qui la releve.
+- Les deux modeles se partagent 8 Go de memoire graphique : avec les deux options, la latence monte a 9 s en moyenne. Le premier appel charge le modele (environ 3 minutes).
 
 ## Sujet du hackathon (kit de depart)
 

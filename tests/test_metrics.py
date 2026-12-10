@@ -1,5 +1,6 @@
 import json
 
+import evaluate as evaluate_module
 import metrics
 import pytest
 from evaluate import evaluate
@@ -86,6 +87,7 @@ def test_evaluation_reports_every_metric(small_eval):
         "decision_accuracy",
         "route_accuracy",
         "human_review_rate",
+        "wrong_automatic_decisions",
         "invalid_citation_rate",
         "decision_confusion",
         "route_confusion",
@@ -100,3 +102,23 @@ def test_evaluation_reports_every_metric(small_eval):
     assert small_eval["claims"] == 10
     assert small_eval["invalid_citation_rate"] == 0.0
     assert small_eval["latency_ms"]["p95"] >= small_eval["latency_ms"]["min"]
+
+
+def test_wrong_automatic_flags_bad_outcome_route_or_amount():
+    from types import SimpleNamespace as D
+
+    label = {
+        "claim_id": "X",
+        "route": "automatic",
+        "decision": "covered",
+        "eligible_amount_eur": 100,
+    }
+    ok = D(route="automatic", decision="covered", eligible_amount_eur=100)
+    wrong_amount = D(route="automatic", decision="covered", eligible_amount_eur=90)
+    sent_to_human = D(
+        route="human_review", decision="undetermined", eligible_amount_eur=None
+    )
+    review_label = {**label, "route": "fraud_review"}
+    assert evaluate_module.wrong_automatic([(label, ok), (label, sent_to_human)]) == []
+    assert evaluate_module.wrong_automatic([(label, wrong_amount)]) == ["X"]
+    assert evaluate_module.wrong_automatic([(review_label, ok)]) == ["X"]
