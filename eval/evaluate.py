@@ -1,0 +1,250 @@
+"""Run the pipeline on a generated split and measure it against the split's labels.
+
+    uv run python eval/evaluate.py --split dev
+
+Writes results/metrics.json (one entry per split) and results/metrics.md. The test split is
+held out: generate and score it once, at the end, and report it apart from dev.
+"""
+
+import argparse
+import json
+import statistics
+import time
+from collections import Counter
+from pathlib import Path
+
+import metrics
+
+from vericlaim.citations import citation_problems
+from vericlaim.contract import load_clauses
+from vericlaim.loader import load_claims
+from vericlaim.pipeline import _write, process, store_as_dict
+
+ROOT = Path(__file__).parents[1]
+DECISIONS = ["covered", "not_covered", "undetermined"]
+ROUTES = ["automatic", "human_review", "fraud_review"]
+STAGE_OF_ERROR = {
+    "invalid_input": "validation",
+    "low_quality": "validation",
+    "extraction_failed": "schema",
+    "citation_invalid": "citation check",
+    "needs_human_review": "arbiter (sent to a human)",
+}
+API_COST_PER_CLAIM_EUR = (
+    0.0  # Layer 1 calls no paid service; local compute is not billed
+)
+
+
+def evaluate(split_dir: Path, out_dir: Path) -> dict:
+    split_dir, out_dir = Path(split_dir), Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    claims, policies = load_claims(split_dir / "claims.json")
+    clauses = load_clauses(split_dir / "contracts")
+    labels = {
+        lab["claim_id"]: lab
+        for lab in json.loads((split_dir / "labels.json").read_text(encoding="utf-8"))
+    }
+
+    rows = []
+    for claim in claims:
+        started = time.perf_counter()
+        store, decision = process(claim, policies, clauses, split_dir)
+        latency = (time.perf_counter() - started) * 1000
+        _write(out_dir / f"{claim.claim_id}.json", decision.model_dump())
+        _write(out_dir / f"{claim.claim_id}.evidence.json", store_as_dict(store))
+        label = labels[claim.claim_id]
+        rows.append(
+            {
+                "label": label,
+                "decision": decision,
+                "latency_ms": latency,
+                "citations_ok": not citation_problems(decision, store, clauses)
+                and decision.error_state != "citation_invalid",
+                "clauses_ok": all(
+                    c in decision.citations for c in label["required_citations"]
+                ),
+            }
+        )
+
+    true_decisions = [r["label"]["decision"] for r in rows]
+    predicted_decisions = [r["decision"].decision for r in rows]
+    true_routes = [r["label"]["route"] for r in rows]
+    predicted_routes = [r["decision"].route for r in rows]
+    latencies = [r["latency_ms"] for r in rows]
+    fraud = metrics.precision_recall_f1(
+        [r["label"]["fraud"] for r in rows],
+        [r["decision"].route == "fraud_review" for r in rows],
+    )
+    fraud["review_threshold"] = 0.6
+    fraud["score_by_truth"] = {
+        truth: sorted(
+            r["decision"].fraud_score or 0.0
+            for r in rows
+            if r["label"]["fraud"] is flag
+        )
+        for truth, flag in (("fraud", True), ("honest", False))
+    }
+    misses = [
+        {
+            "claim_id": r["label"]["claim_id"],
+            "scenario": r["label"]["scenario"],
+            "expected": f"{r['label']['decision']} / {r['label']['route']}",
+            "got": f"{r['decision'].decision} / {r['decision'].route}",
+            "signals": r["decision"].fraud_signals,
+        }
+        for r in rows
+        if (r["label"]["decision"], r["label"]["route"])
+        != (r["decision"].decision, r["decision"].route)
+    ]
+    covered_right = [
+        r for r in rows if r["label"]["decision"] == "covered" == r["decision"].decision
+    ]
+    return {
+        "claims": len(rows),
+        "decision_accuracy": metrics.accuracy(true_decisions, predicted_decisions),
+        "route_accuracy": metrics.accuracy(true_routes, predicted_routes),
+        "exact_match": (len(rows) - len(misses)) / len(rows),
+        "human_review_rate": sum(r != "automatic" for r in predicted_routes)
+        / len(rows),
+        "invalid_citation_rate": sum(not r["citations_ok"] for r in rows) / len(rows),
+        "required_clause_rate": sum(r["clauses_ok"] for r in rows) / len(rows),
+        "eligible_amount_exact": (
+            sum(
+                r["decision"].eligible_amount_eur == r["label"]["eligible_amount_eur"]
+                for r in covered_right
+            )
+            / len(covered_right)
+            if covered_right
+            else None
+        ),
+        "decision_confusion": metrics.confusion(
+            true_decisions, predicted_decisions, DECISIONS
+        ),
+        "route_confusion": metrics.confusion(true_routes, predicted_routes, ROUTES),
+        "fraud": fraud,
+        "errors_per_stage": dict(
+            Counter(
+                STAGE_OF_ERROR[r["decision"].error_state]
+                for r in rows
+                if r["decision"].error_state
+            )
+        ),
+        "latency_ms": {
+            "mean": statistics.fmean(latencies),
+            "p95": metrics.percentile(latencies, 95),
+            "min": min(latencies),
+            "max": max(latencies),
+        },
+        "cost_per_claim_eur": API_COST_PER_CLAIM_EUR,
+        "misses": misses,
+    }
+
+
+def _pct(value) -> str:
+    return "n/a" if value is None else f"{value * 100:.1f} %"
+
+
+def _table(matrix: dict) -> list[str]:
+    cols = list(next(iter(matrix.values())))
+    lines = [
+        "| true \\ predicted | " + " | ".join(cols) + " |",
+        "|---" * (len(cols) + 1) + "|",
+    ]
+    lines += [
+        f"| {row} | " + " | ".join(str(v) for v in matrix[row].values()) + " |"
+        for row in matrix
+    ]
+    return lines
+
+
+def to_markdown(all_metrics: dict) -> str:
+    lines = [
+        "# Evaluation",
+        "",
+        "Generated by `eval/evaluate.py`. Labels come from each generated scenario, not from the pipeline rules.",
+        "`dev` is the tuning split. `test` is held out: generated and scored once, reported apart.",
+    ]
+    for split in sorted(all_metrics, key=lambda s: s != "dev"):
+        m = all_metrics[split]
+        f = m["fraud"]
+        lines += [
+            "",
+            f"## Split `{split}` ({m['claims']} claims)",
+            "",
+            "| Metric | Value |",
+            "|---|---|",
+            f"| Decision accuracy | {_pct(m['decision_accuracy'])} |",
+            f"| Route accuracy | {_pct(m['route_accuracy'])} |",
+            f"| Decision and route both right | {_pct(m['exact_match'])} |",
+            f"| Human or fraud review rate | {_pct(m['human_review_rate'])} |",
+            f"| Decisions with an invalid citation | {_pct(m['invalid_citation_rate'])} |",
+            f"| Required clauses cited | {_pct(m['required_clause_rate'])} |",
+            f"| Eligible amount exact (covered, decided right) | {_pct(m['eligible_amount_exact'])} |",
+            f"| Fraud review precision / recall / F1 | {_pct(f['precision'])} / {_pct(f['recall'])} / {_pct(f['f1'])} |",
+            f"| Fraud TP / FP / FN / TN | {f['tp']} / {f['fp']} / {f['fn']} / {f['tn']} |",
+            f"| Latency mean / p95 | {m['latency_ms']['mean']:.1f} ms / {m['latency_ms']['p95']:.1f} ms |",
+            f"| API cost per claim | {m['cost_per_claim_eur']:.2f} EUR |",
+            "",
+            "Decision confusion:",
+            "",
+            *_table(m["decision_confusion"]),
+            "",
+            "Route confusion:",
+            "",
+            *_table(m["route_confusion"]),
+            "",
+            (
+                f"Fraud scores, true fraud: {f['score_by_truth']['fraud']}; "
+                f"honest: {f['score_by_truth']['honest']}. "
+                f"Fraud review threshold: {f['review_threshold']}."
+            ),
+            "",
+            "Errors per stage: "
+            + (
+                ", ".join(f"{k} {v}" for k, v in m["errors_per_stage"].items())
+                or "none"
+            ),
+            "",
+            "Misses (decision or route differs from the label):",
+            "",
+        ]
+        if m["misses"]:
+            lines += [
+                "| Claim | Scenario | Expected | Got | Signals |",
+                "|---|---|---|---|---|",
+            ]
+            lines += [
+                f"| {x['claim_id']} | {x['scenario']} | {x['expected']} | {x['got']} | {', '.join(x['signals']) or '-'} |"
+                for x in m["misses"]
+            ]
+        else:
+            lines.append("None.")
+    return "\n".join(lines) + "\n"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--split", choices=["dev", "test"], required=True)
+    args = parser.parse_args()
+    split_dir = ROOT / "eval" / "generated" / args.split
+    if not (split_dir / "labels.json").exists():
+        raise SystemExit(
+            f"Generate the split first: uv run python eval/generate.py --seed {args.split}"
+        )
+    result = evaluate(split_dir, split_dir / "results")
+    metrics_path = ROOT / "results" / "metrics.json"
+    all_metrics = (
+        json.loads(metrics_path.read_text(encoding="utf-8"))
+        if metrics_path.exists()
+        else {}
+    )
+    all_metrics[args.split] = result
+    metrics_path.write_text(json.dumps(all_metrics, indent=2) + "\n", encoding="utf-8")
+    (ROOT / "results" / "metrics.md").write_text(
+        to_markdown(all_metrics), encoding="utf-8"
+    )
+    print(to_markdown({args.split: result}))
+
+
+if __name__ == "__main__":
+    main()

@@ -20,3 +20,6 @@ data/vehide/*
 
 # Report with team names and emails: send it, do not commit it
 private/
+
+# Generated evaluation splits: reproducible from the seed in eval/generate.py
+eval/generated/

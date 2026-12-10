@@ -28,11 +28,21 @@
   every run. `results/` holds the decision and EvidenceStore for each case, and `results/example-decision.json` is
   tested to equal the current output for CLM-SYN-001. README has a French section on install, run, results, how the
   chain decides, and limits, above the organizers' kit text.
+- Layer 1 pushed to `origin/BRANCH_nextgenbuild` (a5a0c01).
+- Slice 7: `eval/generate.py --seed dev|test` writes 30 labeled claims (10 scenarios, labels from the scenario, some
+  built near the thresholds) into `eval/generated/<split>/` (gitignored, reproducible from the seed).
+  `eval/evaluate.py --split dev` writes `results/metrics.json` and `results/metrics.md`. Dev baseline (rules only):
+  decision accuracy 93.3 %, route accuracy 80 %, review rate 46.7 %, invalid citations 0 %, fraud review
+  precision 100 % / recall 42.9 % / F1 60 %, latency mean 27 ms, p95 49 ms, API cost 0 EUR. All 6 misses are safe
+  (sent to a human, never decided wrongly): 4 single-signal fraud cases go to human review instead of fraud review,
+  2 honest claims whose estimate words the zone differently are flagged by the zone check.
 
 ## Next
-- Push Layer 1 to `origin` (waiting for the user's yes).
-- Slice 7: seeded generator (`eval/generate.py`) with dev and test splits, and `eval/evaluate.py` with the metrics
-  from RESULTS_EXPECTATIONS.md.
+- Slice 8: perturbation suite (`eval/perturb.py`): missing file, changed date, unreadable file, invented citation,
+  instructions hidden in the estimate. Each outcome in `metrics.md`.
+- Open tuning question (dev split only, never the test split): whether one strong signal should go to fraud review,
+  and whether the zone check should accept synonyms. Decide with the user.
+- Never generate or score the test split before Slice 11.
 - After regenerating `results/`, copy `results/CLM-SYN-001.json` to `results/example-decision.json` or the test fails.
 - Decision explanations are in English; the jury reads French. Decide before the demo whether to translate them.
 
