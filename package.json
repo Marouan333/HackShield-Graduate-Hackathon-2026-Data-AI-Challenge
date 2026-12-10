@@ -1,0 +1,10 @@
+{
+  "name": "vericlaim",
+  "private": true,
+  "scripts": {
+    "lint": "uv run ruff check .",
+    "typecheck": "uv run python -m compileall -q src tests",
+    "test": "uv run pytest -q",
+    "build": "uv run python -c \"import vericlaim\""
+  }
+}

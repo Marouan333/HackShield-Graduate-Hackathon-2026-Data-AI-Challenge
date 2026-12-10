@@ -1,0 +1,60 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/check.mjs\" --stop-hook",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./**/.env)",
+      "Read(./.env.local)",
+      "Read(./**/.env.local)",
+      "Read(./.env.development)",
+      "Read(./**/.env.development)",
+      "Read(./.env.production)",
+      "Read(./**/.env.production)",
+      "Read(./.env.test)",
+      "Read(./**/.env.test)",
+      "Read(./.env.development.local)",
+      "Read(./**/.env.development.local)",
+      "Read(./.env.production.local)",
+      "Read(./**/.env.production.local)",
+      "Read(./.env.test.local)",
+      "Read(./**/.env.test.local)",
+      "Edit(./.env)",
+      "Edit(./**/.env)",
+      "Edit(./.env.local)",
+      "Edit(./**/.env.local)",
+      "Edit(./.env.development)",
+      "Edit(./**/.env.development)",
+      "Edit(./.env.production)",
+      "Edit(./**/.env.production)",
+      "Edit(./.env.test)",
+      "Edit(./**/.env.test)",
+      "Edit(./.env.development.local)",
+      "Edit(./**/.env.development.local)",
+      "Edit(./.env.production.local)",
+      "Edit(./**/.env.production.local)",
+      "Edit(./.env.test.local)",
+      "Edit(./**/.env.test.local)",
+      "Bash(git commit --no-verify:*)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(rm -rf:*)"
+    ]
+  },
+  "enabledPlugins": {
+    "superpowers@superpowers-marketplace": false,
+    "ponytail@ponytail": false
+  }
+}
