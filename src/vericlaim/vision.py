@@ -26,7 +26,7 @@ from vericlaim.models import Evidence
 
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
 VISION_MODEL = os.environ.get("VERICLAIM_VISION_MODEL", "qwen2.5vl:7b")
-TIMEOUT_S = 180
+TIMEOUT_S = 300  # the first call loads the model into memory (about 3 minutes on this machine)
 RENDER_WIDTH = 768
 EXTERNAL_REFERENCE = re.compile(
     r"\bhref\s*=|<!ENTITY|@import|url\(\s*['\"]?(?!#)", re.IGNORECASE

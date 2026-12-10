@@ -211,6 +211,10 @@ def _case(split: str, number: int, scenario: str, rng: random.Random, out: Path)
         )
     if label["decision"] == "covered":
         label["eligible_amount_eur"] = max(estimate - policy["deductible_eur"], 0)
+    # What the photo really shows (None when there is no photo), to score the image readers.
+    label["image_damage"] = (
+        None if incident_type != "collision" else image_zone is not None
+    )
 
     attachments = []
     if incident_type == "collision":

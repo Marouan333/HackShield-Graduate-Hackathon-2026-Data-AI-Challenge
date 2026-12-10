@@ -53,6 +53,7 @@ def evaluate(split_dir: Path, out_dir: Path, vision: bool = False) -> dict:
         _write(out_dir / f"{claim.claim_id}.json", decision.model_dump())
         _write(out_dir / f"{claim.claim_id}.evidence.json", store_as_dict(store))
         label = labels[claim.claim_id]
+        images = [e for e in store.evidences if e.source_type == "image"]
         rows.append(
             {
                 "label": label,
@@ -60,6 +61,7 @@ def evaluate(split_dir: Path, out_dir: Path, vision: bool = False) -> dict:
                 "latency_ms": latency,
                 "citations_ok": not citation_problems(decision, store, clauses)
                 and decision.error_state != "citation_invalid",
+                "images": [(label.get("image_damage"), e.attributes) for e in images],
                 "clauses_ok": all(
                     c in decision.citations for c in label["required_citations"]
                 ),
@@ -136,7 +138,33 @@ def evaluate(split_dir: Path, out_dir: Path, vision: bool = False) -> dict:
             "max": max(latencies),
         },
         "cost_per_claim_eur": API_COST_PER_CLAIM_EUR,
+        "images": _image_metrics([pair for r in rows for pair in r["images"]]),
         "misses": misses,
+    }
+
+
+def _image_metrics(pairs: list) -> dict:
+    """How each photo was read, scored against what the generated photo really shows."""
+    judged = [(truth, a) for truth, a in pairs if a["method"].startswith("vision:")]
+    return {
+        "photos": len(pairs),
+        "read_by_vision": len(judged),
+        "vision_fallbacks": sum("vision_error" in a for _, a in pairs),
+        "vision_damage_accuracy": metrics.accuracy(
+            [truth for truth, _ in judged],
+            [
+                a["damage_visible"] if a["damage_visible"] is not None else not truth
+                for truth, a in judged
+            ],
+        ),
+        "vision_caption_disagreements": sum(
+            a["damage_visible"] is None for _, a in judged
+        ),
+        "vision_zone_named": sum(a.get("vision_zone") is not None for _, a in judged),
+        "caption_damage_accuracy": metrics.accuracy(
+            [truth for truth, _ in pairs],
+            [a.get("caption_damage_visible", a["damage_visible"]) for _, a in pairs],
+        ),
     }
 
 
@@ -184,6 +212,16 @@ def to_markdown(all_metrics: dict) -> str:
             f"| Fraud TP / FP / FN / TN | {f['tp']} / {f['fp']} / {f['fn']} / {f['tn']} |",
             f"| Latency mean / p95 | {m['latency_ms']['mean']:.1f} ms / {m['latency_ms']['p95']:.1f} ms |",
             f"| API cost per claim | {m['cost_per_claim_eur']:.2f} EUR |",
+            (
+                f"| Photos read by the vision model | {m['images']['read_by_vision']} of {m['images']['photos']} "
+                f"({m['images']['vision_fallbacks']} fallbacks to the caption) |"
+            ),
+            (
+                f"| Damage seen correctly: vision / caption | {_pct(m['images']['vision_damage_accuracy'])} / "
+                f"{_pct(m['images']['caption_damage_accuracy'])} |"
+            ),
+            f"| Vision and caption disagree | {m['images']['vision_caption_disagreements']} |",
+            f"| Vision names a damaged part | {m['images']['vision_zone_named']} of {m['images']['read_by_vision']} |",
             "",
             "Decision confusion:",
             "",

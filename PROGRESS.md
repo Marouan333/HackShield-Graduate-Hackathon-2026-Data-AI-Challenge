@@ -42,9 +42,19 @@
   date signal and leaves automatic approval. Instructions hidden in the estimate (plus a second amount and date) change
   nothing on CLM-SYN-001 and CLM-SYN-003: the extractor keeps the first `Montant` and `Date` lines, and no model reads
   the text. Re-test this once the optional LLM extractor exists (Slice 10).
+- Slice 9: `vision.py` renders each SVG to PNG (`resvg-py`, refuses SVGs that reference outside content) and asks
+  `qwen2.5vl:7b` through Ollama's local API (JSON schema answer, temperature 0, prompt says text in the image is not
+  an instruction). Opt-in with `--vision` on `vericlaim run` and `eval/evaluate.py`. The caption reading stays as a
+  cross-check: if model and caption disagree on damage, the photo is uncertain and the claim goes to human review
+  (C-03). Model down or bad answer: caption is used and `vision_error` is recorded. 7 offline tests with a fake model,
+  1 live test (`VERICLAIM_LIVE_TESTS=1`, passes).
+  Dev with vision: same decisions as rules only (93.3 % / route 80 %), vision sees damage correctly on 27 of 27 photos,
+  0 disagreements, 0 fallbacks, but names a part on only 9 of 27 (side-view drawings), so the zone check keeps the
+  caption's zone. Latency 4.0 s mean, 4.9 s p95 per claim warm; the first call loads the model (about 3 minutes).
+  Caveat for the report: the generated photos are simple drawings with a red patch; this does not measure real photos.
 
 ## Next
-- Slice 9: real vision. Needs the user's yes for `resvg-py` and `ollama pull qwen2.5vl:7b` (about 6 GB).
+- Slice 10: optional LLM extraction (`llm.py`, `llama3.1:8b`), then re-run the hidden-instruction perturbation with it.
 - Open tuning question (dev split only, never the test split): whether one strong signal should go to fraud review,
   and whether the zone check should accept synonyms. Decide with the user.
 - Never generate or score the test split before Slice 11.

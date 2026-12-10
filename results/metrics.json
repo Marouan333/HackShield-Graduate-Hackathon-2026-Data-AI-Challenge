@@ -92,12 +92,186 @@
       "arbiter (sent to a human)": 14
     },
     "latency_ms": {
-      "mean": 2.0475299999816343,
-      "p95": 2.7301000081934035,
-      "min": 0.9259000071324408,
-      "max": 5.546400003368035
+      "mean": 2.887343331046092,
+      "p95": 3.9099999994505197,
+      "min": 1.2525999918580055,
+      "max": 13.747199991485104
     },
     "cost_per_claim_eur": 0.0,
+    "images": {
+      "photos": 27,
+      "read_by_vision": 0,
+      "vision_fallbacks": 0,
+      "vision_damage_accuracy": null,
+      "vision_caption_disagreements": 0,
+      "vision_zone_named": 0,
+      "caption_damage_accuracy": 1.0
+    },
+    "misses": [
+      {
+        "claim_id": "GEN-DEV-005",
+        "scenario": "honest_zone_worded_differently",
+        "expected": "covered / automatic",
+        "got": "undetermined / human_review",
+        "signals": [
+          "damage_zone_mismatch"
+        ]
+      },
+      {
+        "claim_id": "GEN-DEV-009",
+        "scenario": "fraud_predated_only",
+        "expected": "undetermined / fraud_review",
+        "got": "undetermined / human_review",
+        "signals": [
+          "estimate_dated_before_incident"
+        ]
+      },
+      {
+        "claim_id": "GEN-DEV-018",
+        "scenario": "honest_zone_worded_differently",
+        "expected": "covered / automatic",
+        "got": "undetermined / human_review",
+        "signals": [
+          "damage_zone_mismatch"
+        ]
+      },
+      {
+        "claim_id": "GEN-DEV-021",
+        "scenario": "fraud_inflated_only",
+        "expected": "undetermined / fraud_review",
+        "got": "undetermined / human_review",
+        "signals": [
+          "amount_far_above_estimate"
+        ]
+      },
+      {
+        "claim_id": "GEN-DEV-026",
+        "scenario": "fraud_predated_only",
+        "expected": "undetermined / fraud_review",
+        "got": "undetermined / human_review",
+        "signals": [
+          "estimate_dated_before_incident"
+        ]
+      },
+      {
+        "claim_id": "GEN-DEV-030",
+        "scenario": "fraud_inflated_only",
+        "expected": "undetermined / fraud_review",
+        "got": "undetermined / human_review",
+        "signals": [
+          "amount_far_above_estimate"
+        ]
+      }
+    ]
+  },
+  "dev + vision": {
+    "claims": 30,
+    "decision_accuracy": 0.9333333333333333,
+    "route_accuracy": 0.8,
+    "exact_match": 0.8,
+    "human_review_rate": 0.4666666666666667,
+    "invalid_citation_rate": 0.0,
+    "required_clause_rate": 0.9333333333333333,
+    "eligible_amount_exact": 1.0,
+    "decision_confusion": {
+      "covered": {
+        "covered": 10,
+        "not_covered": 0,
+        "undetermined": 2
+      },
+      "not_covered": {
+        "covered": 0,
+        "not_covered": 6,
+        "undetermined": 0
+      },
+      "undetermined": {
+        "covered": 0,
+        "not_covered": 0,
+        "undetermined": 12
+      }
+    },
+    "route_confusion": {
+      "automatic": {
+        "automatic": 16,
+        "human_review": 2,
+        "fraud_review": 0
+      },
+      "human_review": {
+        "automatic": 0,
+        "human_review": 5,
+        "fraud_review": 0
+      },
+      "fraud_review": {
+        "automatic": 0,
+        "human_review": 4,
+        "fraud_review": 3
+      }
+    },
+    "fraud": {
+      "tp": 3,
+      "fp": 0,
+      "fn": 4,
+      "tn": 23,
+      "precision": 1.0,
+      "recall": 0.42857142857142855,
+      "f1": 0.6,
+      "review_threshold": 0.6,
+      "score_by_truth": {
+        "fraud": [
+          0.45,
+          0.45,
+          0.45,
+          0.45,
+          0.9,
+          0.9,
+          0.9
+        ],
+        "honest": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.3,
+          0.3
+        ]
+      }
+    },
+    "errors_per_stage": {
+      "arbiter (sent to a human)": 14
+    },
+    "latency_ms": {
+      "mean": 4032.7445533310915,
+      "p95": 4859.49360000086,
+      "min": 4.006900009699166,
+      "max": 5002.704999991693
+    },
+    "cost_per_claim_eur": 0.0,
+    "images": {
+      "photos": 27,
+      "read_by_vision": 27,
+      "vision_fallbacks": 0,
+      "vision_damage_accuracy": 1.0,
+      "vision_caption_disagreements": 0,
+      "vision_zone_named": 9,
+      "caption_damage_accuracy": 1.0
+    },
     "misses": [
       {
         "claim_id": "GEN-DEV-005",

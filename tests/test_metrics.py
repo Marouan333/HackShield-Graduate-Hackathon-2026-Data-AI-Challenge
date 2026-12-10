@@ -93,6 +93,7 @@ def test_evaluation_reports_every_metric(small_eval):
         "errors_per_stage",
         "latency_ms",
         "cost_per_claim_eur",
+        "images",
         "misses",
     ):
         assert key in small_eval
