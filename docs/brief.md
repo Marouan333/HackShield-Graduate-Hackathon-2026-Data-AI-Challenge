@@ -53,7 +53,28 @@ Also test at least one perturbation: remove a file, change a date, or give an un
 
 Details of each level: `EVALUATOR_GUIDE.md`.
 
-## Level to aim for
-Intermediate (`BRIEF.md`): two modalities, EvidenceStore, contract retrieval with citations,
-simple fraud score, human review. A local solution without cloud services is accepted.
-VehiDE (2.35 GB) is recommended but optional.
+## Target: top marks on every criterion
+This phase eliminates teams. Aim for the advanced level (`BRIEF.md`), built in layers, so that
+there is always a working version to submit. Finish and commit a layer before starting the next.
+
+### Layer 1: complete chain
+- Claim validation, form and PDF or text extraction, EvidenceStore checked against its schema
+- Contract clause retrieval with citations; unknown citations reject the output
+- Explainable fraud score, with the signals cited
+- Arbiter that reads only the EvidenceStore, with a test that runs it without the raw files
+- The four synthetic cases give the expected results
+
+### Layer 2: what separates the top teams
+- A real image modality, and conflicts detected between image, form and estimate
+- Extra test cases never used for tuning, plus perturbations (missing file, changed date, unreadable file, invented citation, instructions hidden in a PDF)
+- Metrics: decision accuracy, human review rate, fraud precision, recall and F1, confusion matrix, errors per stage, latency (mean and p95), cost per claim
+
+### Layer 3: the demonstration
+- Review screen showing evidence, decision, score and citations, where a human can decide the flagged cases
+- Evaluation dashboard, draft decision letter
+
+Optional, only if everything above is finished: audio, VehiDE training.
+
+A criterion scored at the top needs (`EVALUATOR_GUIDE.md`): several modalities with conflicts detected,
+measured fraud signals with false positives discussed, a separate test split, automatic citation
+checking, documented code with tests, and a short demo with numbers and limits.
