@@ -36,10 +36,15 @@
   precision 100 % / recall 42.9 % / F1 60 %, latency mean 27 ms, p95 49 ms, API cost 0 EUR. All 6 misses are safe
   (sent to a human, never decided wrongly): 4 single-signal fraud cases go to human review instead of fraud review,
   2 honest claims whose estimate words the zone differently are flagged by the zone check.
+- Slice 8: `eval/perturb.py` runs 6 perturbations on a copy of the data and writes `results/perturbations.json` plus a
+  section in `results/metrics.md`. All pass: deleted photo gives `invalid_input`, binary estimate gives `low_quality`,
+  an invented evidence id and clause give `citation_invalid`, an incident date moved after the estimate raises the
+  date signal and leaves automatic approval. Instructions hidden in the estimate (plus a second amount and date) change
+  nothing on CLM-SYN-001 and CLM-SYN-003: the extractor keeps the first `Montant` and `Date` lines, and no model reads
+  the text. Re-test this once the optional LLM extractor exists (Slice 10).
 
 ## Next
-- Slice 8: perturbation suite (`eval/perturb.py`): missing file, changed date, unreadable file, invented citation,
-  instructions hidden in the estimate. Each outcome in `metrics.md`.
+- Slice 9: real vision. Needs the user's yes for `resvg-py` and `ollama pull qwen2.5vl:7b` (about 6 GB).
 - Open tuning question (dev split only, never the test split): whether one strong signal should go to fraud review,
   and whether the zone check should accept synonyms. Decide with the user.
 - Never generate or score the test split before Slice 11.
