@@ -6,6 +6,8 @@ VeriClaim transforme un dossier de sinistre automobile en décision traçable. C
 
 Les trois couches sont terminées : (1) chaîne hors ligne à base de règles, (2) modèles locaux de vision et de lecture de devis, avec mesures sur un jeu de test séparé, (3) écran de revue, actions du relecteur, page de mesures et projets de courrier.
 
+**Vidéo de démonstration** : [voir la vidéo](https://drive.google.com/file/d/1T7jAEERk6ejQbXHjL9wH02U5gfh3_hZa/view?usp=sharing)
+
 ### En bref
 
 | Question du guide d'évaluation | Réponse |
