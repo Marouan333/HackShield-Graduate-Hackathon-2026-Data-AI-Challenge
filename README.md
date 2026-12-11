@@ -8,6 +8,8 @@ Les trois couches sont terminées : (1) chaîne hors ligne à base de règles, (
 
 **Vidéo de démonstration** : [voir la vidéo](https://drive.google.com/file/d/1T7jAEERk6ejQbXHjL9wH02U5gfh3_hZa/view?usp=sharing)
 
+**Rapport technique (PDF, version anonymisée)** : [docs/rapport.pdf](docs/rapport.pdf)
+
 ### En bref
 
 | Question du guide d'évaluation | Réponse |
