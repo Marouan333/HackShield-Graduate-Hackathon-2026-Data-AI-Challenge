@@ -34,16 +34,17 @@ function folder(files) {
 }
 
 test("splits and modes map to the keys written by eval/evaluate.py", () => {
-  assert.deepEqual(SPLITS, ["dev", "test"]);
+  assert.deepEqual(SPLITS, ["dev", "test", "holdout"]);
   assert.deepEqual(
     MODES.map((m) => runKey("test", m.id)),
     ["test", "test + llm", "test + vision", "test + vision + llm"],
   );
 });
 
-test("an unknown split or mode falls back to the held-out test split with rules only", () => {
-  assert.deepEqual(pickRun({}), { split: "test", mode: "rules", key: "test" });
-  assert.deepEqual(pickRun({ split: "../x", mode: "evil" }), { split: "test", mode: "rules", key: "test" });
+test("an unknown split or mode falls back to the fresh holdout split with rules only", () => {
+  assert.deepEqual(pickRun({}), { split: "holdout", mode: "rules", key: "holdout" });
+  assert.deepEqual(pickRun({ split: "../x", mode: "evil" }), { split: "holdout", mode: "rules", key: "holdout" });
+  assert.deepEqual(pickRun({ split: "test" }), { split: "test", mode: "rules", key: "test" });
   assert.deepEqual(pickRun({ split: "dev", mode: "vision_llm" }), {
     split: "dev",
     mode: "vision_llm",

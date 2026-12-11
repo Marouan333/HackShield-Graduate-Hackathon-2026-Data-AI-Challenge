@@ -109,7 +109,7 @@
     }
   ],
   "fraud": {
-    "score": 0.9,
+    "score": 1.0,
     "signals": [
       "amount_far_above_estimate",
       "estimate_dated_before_incident"
@@ -118,8 +118,8 @@
   "consistency": {
     "status": "inconsistent",
     "issues": [
-      "The declared amount of 9800 EUR is 5.3 times the repair estimate of 1850 EUR.",
-      "The repair estimate is dated 2026-11-18, before the declared incident date 2026-11-25."
+      "Le montant déclaré de 9800 EUR vaut 5,3 fois le devis de réparation de 1850 EUR.",
+      "Le devis de réparation est daté du 2026-11-18, avant la date du sinistre déclarée (2026-11-25)."
     ]
   }
 }

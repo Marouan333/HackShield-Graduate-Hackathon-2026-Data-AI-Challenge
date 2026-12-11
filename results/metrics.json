@@ -1,18 +1,20 @@
 {
   "dev": {
     "claims": 30,
-    "decision_accuracy": 0.8333333333333334,
-    "route_accuracy": 0.6333333333333333,
-    "exact_match": 0.6333333333333333,
-    "human_review_rate": 0.5666666666666667,
+    "decision_accuracy": 0.9,
+    "route_accuracy": 0.7666666666666667,
+    "exact_match": 0.7666666666666667,
+    "automatic_decisions": 15,
+    "wrong_automatic_decisions": [],
+    "human_review_rate": 0.5,
     "invalid_citation_rate": 0.0,
-    "required_clause_rate": 0.7,
+    "required_clause_rate": 0.7666666666666667,
     "eligible_amount_exact": 1.0,
     "decision_confusion": {
       "covered": {
-        "covered": 7,
+        "covered": 9,
         "not_covered": 0,
-        "undetermined": 5
+        "undetermined": 3
       },
       "not_covered": {
         "covered": 0,
@@ -27,8 +29,8 @@
     },
     "route_confusion": {
       "automatic": {
-        "automatic": 13,
-        "human_review": 5,
+        "automatic": 15,
+        "human_review": 3,
         "fraud_review": 0
       },
       "human_review": {
@@ -38,18 +40,18 @@
       },
       "fraud_review": {
         "automatic": 0,
-        "human_review": 6,
-        "fraud_review": 1
+        "human_review": 4,
+        "fraud_review": 3
       }
     },
     "fraud": {
-      "tp": 1,
+      "tp": 3,
       "fp": 0,
-      "fn": 6,
+      "fn": 4,
       "tn": 23,
       "precision": 1.0,
-      "recall": 0.14285714285714285,
-      "f1": 0.25,
+      "recall": 0.42857142857142855,
+      "f1": 0.6,
       "review_threshold": 0.6,
       "score_by_truth": {
         "fraud": [
@@ -57,9 +59,9 @@
           0.0,
           0.0,
           0.0,
-          0.45,
-          0.45,
-          0.9
+          0.6,
+          0.6,
+          1.0
         ],
         "honest": [
           0.0,
@@ -83,19 +85,19 @@
           0.0,
           0.0,
           0.0,
-          0.3,
-          0.3
+          0.0,
+          0.0
         ]
       }
     },
     "errors_per_stage": {
-      "arbiter (sent to a human)": 17
+      "arbiter (sent to a human)": 15
     },
     "latency_ms": {
-      "mean": 13.916989997960627,
-      "p95": 28.355300019029528,
-      "min": 2.2037999879103154,
-      "max": 40.7067000051029
+      "mean": 21.868636666719492,
+      "p95": 47.413500025868416,
+      "min": 1.4481999969575554,
+      "max": 48.03209999226965
     },
     "cost_per_claim_eur": 0.0,
     "images": {
@@ -116,29 +118,11 @@
         "signals": []
       },
       {
-        "claim_id": "GEN-DEV-005",
-        "scenario": "honest_zone_worded_differently",
-        "expected": "covered / automatic",
-        "got": "undetermined / human_review",
-        "signals": [
-          "damage_zone_mismatch"
-        ]
-      },
-      {
         "claim_id": "GEN-DEV-008",
         "scenario": "clean_covered",
         "expected": "covered / automatic",
         "got": "undetermined / human_review",
         "signals": []
-      },
-      {
-        "claim_id": "GEN-DEV-009",
-        "scenario": "fraud_predated_only",
-        "expected": "undetermined / fraud_review",
-        "got": "undetermined / human_review",
-        "signals": [
-          "estimate_dated_before_incident"
-        ]
       },
       {
         "claim_id": "GEN-DEV-010",
@@ -155,15 +139,6 @@
         "signals": []
       },
       {
-        "claim_id": "GEN-DEV-018",
-        "scenario": "honest_zone_worded_differently",
-        "expected": "covered / automatic",
-        "got": "undetermined / human_review",
-        "signals": [
-          "damage_zone_mismatch"
-        ]
-      },
-      {
         "claim_id": "GEN-DEV-021",
         "scenario": "fraud_inflated_only",
         "expected": "undetermined / fraud_review",
@@ -178,39 +153,30 @@
         "signals": []
       },
       {
-        "claim_id": "GEN-DEV-026",
-        "scenario": "fraud_predated_only",
-        "expected": "undetermined / fraud_review",
-        "got": "undetermined / human_review",
-        "signals": [
-          "estimate_dated_before_incident"
-        ]
-      },
-      {
         "claim_id": "GEN-DEV-030",
         "scenario": "fraud_inflated_only",
         "expected": "undetermined / fraud_review",
         "got": "undetermined / human_review",
         "signals": []
       }
-    ],
-    "automatic_decisions": 13,
-    "wrong_automatic_decisions": []
+    ]
   },
   "dev + llm": {
     "claims": 30,
-    "decision_accuracy": 0.9333333333333333,
-    "route_accuracy": 0.7,
-    "exact_match": 0.7,
-    "human_review_rate": 0.5666666666666667,
+    "decision_accuracy": 1.0,
+    "route_accuracy": 0.9,
+    "exact_match": 0.9,
+    "automatic_decisions": 15,
+    "wrong_automatic_decisions": [],
+    "human_review_rate": 0.5,
     "invalid_citation_rate": 0.0,
-    "required_clause_rate": 0.9333333333333333,
+    "required_clause_rate": 1.0,
     "eligible_amount_exact": 1.0,
     "decision_confusion": {
       "covered": {
-        "covered": 10,
+        "covered": 12,
         "not_covered": 0,
-        "undetermined": 2
+        "undetermined": 0
       },
       "not_covered": {
         "covered": 0,
@@ -225,8 +191,142 @@
     },
     "route_confusion": {
       "automatic": {
-        "automatic": 13,
+        "automatic": 15,
+        "human_review": 3,
+        "fraud_review": 0
+      },
+      "human_review": {
+        "automatic": 0,
         "human_review": 5,
+        "fraud_review": 0
+      },
+      "fraud_review": {
+        "automatic": 0,
+        "human_review": 0,
+        "fraud_review": 7
+      }
+    },
+    "fraud": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "tn": 23,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "review_threshold": 0.6,
+      "score_by_truth": {
+        "fraud": [
+          0.6,
+          0.6,
+          0.6,
+          0.6,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "honest": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "errors_per_stage": {
+      "arbiter (sent to a human)": 15
+    },
+    "latency_ms": {
+      "mean": 1881.7403200014571,
+      "p95": 4799.4412999833,
+      "min": 1.3519999920390546,
+      "max": 24710.412599990377
+    },
+    "cost_per_claim_eur": 0.0,
+    "images": {
+      "photos": 27,
+      "read_by_vision": 0,
+      "vision_fallbacks": 0,
+      "vision_damage_accuracy": null,
+      "vision_caption_disagreements": 0,
+      "vision_zone_named": 0,
+      "caption_damage_accuracy": 1.0
+    },
+    "misses": [
+      {
+        "claim_id": "GEN-DEV-008",
+        "scenario": "clean_covered",
+        "expected": "covered / automatic",
+        "got": "covered / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-DEV-011",
+        "scenario": "clean_covered",
+        "expected": "covered / automatic",
+        "got": "covered / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-DEV-025",
+        "scenario": "honest_amount_near_threshold",
+        "expected": "covered / automatic",
+        "got": "covered / human_review",
+        "signals": []
+      }
+    ]
+  },
+  "dev + vision": {
+    "claims": 30,
+    "decision_accuracy": 0.9,
+    "route_accuracy": 0.7666666666666667,
+    "exact_match": 0.7666666666666667,
+    "automatic_decisions": 15,
+    "wrong_automatic_decisions": [],
+    "human_review_rate": 0.5,
+    "invalid_citation_rate": 0.0,
+    "required_clause_rate": 0.7666666666666667,
+    "eligible_amount_exact": 1.0,
+    "decision_confusion": {
+      "covered": {
+        "covered": 9,
+        "not_covered": 0,
+        "undetermined": 3
+      },
+      "not_covered": {
+        "covered": 0,
+        "not_covered": 6,
+        "undetermined": 0
+      },
+      "undetermined": {
+        "covered": 0,
+        "not_covered": 0,
+        "undetermined": 12
+      }
+    },
+    "route_confusion": {
+      "automatic": {
+        "automatic": 15,
+        "human_review": 3,
         "fraud_review": 0
       },
       "human_review": {
@@ -251,13 +351,13 @@
       "review_threshold": 0.6,
       "score_by_truth": {
         "fraud": [
-          0.45,
-          0.45,
-          0.45,
-          0.45,
-          0.9,
-          0.9,
-          0.9
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.6,
+          0.6,
+          1.0
         ],
         "honest": [
           0.0,
@@ -281,207 +381,19 @@
           0.0,
           0.0,
           0.0,
-          0.3,
-          0.3
+          0.0,
+          0.0
         ]
       }
     },
     "errors_per_stage": {
-      "arbiter (sent to a human)": 17
+      "arbiter (sent to a human)": 15
     },
     "latency_ms": {
-      "mean": 1257.3124799984118,
-      "p95": 5232.39520000061,
-      "min": 1.372400001855567,
-      "max": 5256.301699992036
-    },
-    "cost_per_claim_eur": 0.0,
-    "images": {
-      "photos": 27,
-      "read_by_vision": 0,
-      "vision_fallbacks": 0,
-      "vision_damage_accuracy": null,
-      "vision_caption_disagreements": 0,
-      "vision_zone_named": 0,
-      "caption_damage_accuracy": 1.0
-    },
-    "misses": [
-      {
-        "claim_id": "GEN-DEV-005",
-        "scenario": "honest_zone_worded_differently",
-        "expected": "covered / automatic",
-        "got": "undetermined / human_review",
-        "signals": [
-          "damage_zone_mismatch"
-        ]
-      },
-      {
-        "claim_id": "GEN-DEV-008",
-        "scenario": "clean_covered",
-        "expected": "covered / automatic",
-        "got": "covered / human_review",
-        "signals": []
-      },
-      {
-        "claim_id": "GEN-DEV-009",
-        "scenario": "fraud_predated_only",
-        "expected": "undetermined / fraud_review",
-        "got": "undetermined / human_review",
-        "signals": [
-          "estimate_dated_before_incident"
-        ]
-      },
-      {
-        "claim_id": "GEN-DEV-011",
-        "scenario": "clean_covered",
-        "expected": "covered / automatic",
-        "got": "covered / human_review",
-        "signals": []
-      },
-      {
-        "claim_id": "GEN-DEV-018",
-        "scenario": "honest_zone_worded_differently",
-        "expected": "covered / automatic",
-        "got": "undetermined / human_review",
-        "signals": [
-          "damage_zone_mismatch"
-        ]
-      },
-      {
-        "claim_id": "GEN-DEV-021",
-        "scenario": "fraud_inflated_only",
-        "expected": "undetermined / fraud_review",
-        "got": "undetermined / human_review",
-        "signals": [
-          "amount_far_above_estimate"
-        ]
-      },
-      {
-        "claim_id": "GEN-DEV-025",
-        "scenario": "honest_amount_near_threshold",
-        "expected": "covered / automatic",
-        "got": "covered / human_review",
-        "signals": []
-      },
-      {
-        "claim_id": "GEN-DEV-026",
-        "scenario": "fraud_predated_only",
-        "expected": "undetermined / fraud_review",
-        "got": "undetermined / human_review",
-        "signals": [
-          "estimate_dated_before_incident"
-        ]
-      },
-      {
-        "claim_id": "GEN-DEV-030",
-        "scenario": "fraud_inflated_only",
-        "expected": "undetermined / fraud_review",
-        "got": "undetermined / human_review",
-        "signals": [
-          "amount_far_above_estimate"
-        ]
-      }
-    ],
-    "automatic_decisions": 13,
-    "wrong_automatic_decisions": []
-  },
-  "dev + vision": {
-    "claims": 30,
-    "decision_accuracy": 0.8333333333333334,
-    "route_accuracy": 0.6333333333333333,
-    "exact_match": 0.6333333333333333,
-    "human_review_rate": 0.5666666666666667,
-    "invalid_citation_rate": 0.0,
-    "required_clause_rate": 0.7,
-    "eligible_amount_exact": 1.0,
-    "decision_confusion": {
-      "covered": {
-        "covered": 7,
-        "not_covered": 0,
-        "undetermined": 5
-      },
-      "not_covered": {
-        "covered": 0,
-        "not_covered": 6,
-        "undetermined": 0
-      },
-      "undetermined": {
-        "covered": 0,
-        "not_covered": 0,
-        "undetermined": 12
-      }
-    },
-    "route_confusion": {
-      "automatic": {
-        "automatic": 13,
-        "human_review": 5,
-        "fraud_review": 0
-      },
-      "human_review": {
-        "automatic": 0,
-        "human_review": 5,
-        "fraud_review": 0
-      },
-      "fraud_review": {
-        "automatic": 0,
-        "human_review": 6,
-        "fraud_review": 1
-      }
-    },
-    "fraud": {
-      "tp": 1,
-      "fp": 0,
-      "fn": 6,
-      "tn": 23,
-      "precision": 1.0,
-      "recall": 0.14285714285714285,
-      "f1": 0.25,
-      "review_threshold": 0.6,
-      "score_by_truth": {
-        "fraud": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.45,
-          0.45,
-          0.9
-        ],
-        "honest": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.3,
-          0.3
-        ]
-      }
-    },
-    "errors_per_stage": {
-      "arbiter (sent to a human)": 17
-    },
-    "latency_ms": {
-      "mean": 4780.351543332411,
-      "p95": 5769.157699978678,
-      "min": 1.5949999797157943,
-      "max": 21132.323200028623
+      "mean": 4910.466606664704,
+      "p95": 6495.132000010926,
+      "min": 1.515100011602044,
+      "max": 22831.577900011325
     },
     "cost_per_claim_eur": 0.0,
     "images": {
@@ -502,29 +414,11 @@
         "signals": []
       },
       {
-        "claim_id": "GEN-DEV-005",
-        "scenario": "honest_zone_worded_differently",
-        "expected": "covered / automatic",
-        "got": "undetermined / human_review",
-        "signals": [
-          "damage_zone_mismatch"
-        ]
-      },
-      {
         "claim_id": "GEN-DEV-008",
         "scenario": "clean_covered",
         "expected": "covered / automatic",
         "got": "undetermined / human_review",
         "signals": []
-      },
-      {
-        "claim_id": "GEN-DEV-009",
-        "scenario": "fraud_predated_only",
-        "expected": "undetermined / fraud_review",
-        "got": "undetermined / human_review",
-        "signals": [
-          "estimate_dated_before_incident"
-        ]
       },
       {
         "claim_id": "GEN-DEV-010",
@@ -541,15 +435,6 @@
         "signals": []
       },
       {
-        "claim_id": "GEN-DEV-018",
-        "scenario": "honest_zone_worded_differently",
-        "expected": "covered / automatic",
-        "got": "undetermined / human_review",
-        "signals": [
-          "damage_zone_mismatch"
-        ]
-      },
-      {
         "claim_id": "GEN-DEV-021",
         "scenario": "fraud_inflated_only",
         "expected": "undetermined / fraud_review",
@@ -564,39 +449,30 @@
         "signals": []
       },
       {
-        "claim_id": "GEN-DEV-026",
-        "scenario": "fraud_predated_only",
-        "expected": "undetermined / fraud_review",
-        "got": "undetermined / human_review",
-        "signals": [
-          "estimate_dated_before_incident"
-        ]
-      },
-      {
         "claim_id": "GEN-DEV-030",
         "scenario": "fraud_inflated_only",
         "expected": "undetermined / fraud_review",
         "got": "undetermined / human_review",
         "signals": []
       }
-    ],
-    "automatic_decisions": 13,
-    "wrong_automatic_decisions": []
+    ]
   },
   "dev + vision + llm": {
     "claims": 30,
-    "decision_accuracy": 0.9333333333333333,
-    "route_accuracy": 0.7,
-    "exact_match": 0.7,
-    "human_review_rate": 0.5666666666666667,
+    "decision_accuracy": 1.0,
+    "route_accuracy": 0.9,
+    "exact_match": 0.9,
+    "automatic_decisions": 15,
+    "wrong_automatic_decisions": [],
+    "human_review_rate": 0.5,
     "invalid_citation_rate": 0.0,
-    "required_clause_rate": 0.9333333333333333,
+    "required_clause_rate": 1.0,
     "eligible_amount_exact": 1.0,
     "decision_confusion": {
       "covered": {
-        "covered": 10,
+        "covered": 12,
         "not_covered": 0,
-        "undetermined": 2
+        "undetermined": 0
       },
       "not_covered": {
         "covered": 0,
@@ -611,8 +487,8 @@
     },
     "route_confusion": {
       "automatic": {
-        "automatic": 13,
-        "human_review": 5,
+        "automatic": 15,
+        "human_review": 3,
         "fraud_review": 0
       },
       "human_review": {
@@ -622,28 +498,28 @@
       },
       "fraud_review": {
         "automatic": 0,
-        "human_review": 4,
-        "fraud_review": 3
+        "human_review": 0,
+        "fraud_review": 7
       }
     },
     "fraud": {
-      "tp": 3,
+      "tp": 7,
       "fp": 0,
-      "fn": 4,
+      "fn": 0,
       "tn": 23,
       "precision": 1.0,
-      "recall": 0.42857142857142855,
-      "f1": 0.6,
+      "recall": 1.0,
+      "f1": 1.0,
       "review_threshold": 0.6,
       "score_by_truth": {
         "fraud": [
-          0.45,
-          0.45,
-          0.45,
-          0.45,
-          0.9,
-          0.9,
-          0.9
+          0.6,
+          0.6,
+          0.6,
+          0.6,
+          1.0,
+          1.0,
+          1.0
         ],
         "honest": [
           0.0,
@@ -667,19 +543,19 @@
           0.0,
           0.0,
           0.0,
-          0.3,
-          0.3
+          0.0,
+          0.0
         ]
       }
     },
     "errors_per_stage": {
-      "arbiter (sent to a human)": 17
+      "arbiter (sent to a human)": 15
     },
     "latency_ms": {
-      "mean": 13607.802513336841,
-      "p95": 25420.991299994057,
-      "min": 1.3605999993160367,
-      "max": 40414.999100001296
+      "mean": 15909.683529999651,
+      "p95": 42686.362699983874,
+      "min": 1.501599996117875,
+      "max": 46890.83049999317
     },
     "cost_per_claim_eur": 0.0,
     "images": {
@@ -693,29 +569,11 @@
     },
     "misses": [
       {
-        "claim_id": "GEN-DEV-005",
-        "scenario": "honest_zone_worded_differently",
-        "expected": "covered / automatic",
-        "got": "undetermined / human_review",
-        "signals": [
-          "damage_zone_mismatch"
-        ]
-      },
-      {
         "claim_id": "GEN-DEV-008",
         "scenario": "clean_covered",
         "expected": "covered / automatic",
         "got": "covered / human_review",
         "signals": []
-      },
-      {
-        "claim_id": "GEN-DEV-009",
-        "scenario": "fraud_predated_only",
-        "expected": "undetermined / fraud_review",
-        "got": "undetermined / human_review",
-        "signals": [
-          "estimate_dated_before_incident"
-        ]
       },
       {
         "claim_id": "GEN-DEV-011",
@@ -725,51 +583,13 @@
         "signals": []
       },
       {
-        "claim_id": "GEN-DEV-018",
-        "scenario": "honest_zone_worded_differently",
-        "expected": "covered / automatic",
-        "got": "undetermined / human_review",
-        "signals": [
-          "damage_zone_mismatch"
-        ]
-      },
-      {
-        "claim_id": "GEN-DEV-021",
-        "scenario": "fraud_inflated_only",
-        "expected": "undetermined / fraud_review",
-        "got": "undetermined / human_review",
-        "signals": [
-          "amount_far_above_estimate"
-        ]
-      },
-      {
         "claim_id": "GEN-DEV-025",
         "scenario": "honest_amount_near_threshold",
         "expected": "covered / automatic",
         "got": "covered / human_review",
         "signals": []
-      },
-      {
-        "claim_id": "GEN-DEV-026",
-        "scenario": "fraud_predated_only",
-        "expected": "undetermined / fraud_review",
-        "got": "undetermined / human_review",
-        "signals": [
-          "estimate_dated_before_incident"
-        ]
-      },
-      {
-        "claim_id": "GEN-DEV-030",
-        "scenario": "fraud_inflated_only",
-        "expected": "undetermined / fraud_review",
-        "got": "undetermined / human_review",
-        "signals": [
-          "amount_far_above_estimate"
-        ]
       }
-    ],
-    "automatic_decisions": 13,
-    "wrong_automatic_decisions": []
+    ]
   },
   "test": {
     "claims": 30,
@@ -1522,5 +1342,611 @@
     ],
     "automatic_decisions": 13,
     "wrong_automatic_decisions": []
+  },
+  "holdout": {
+    "claims": 30,
+    "decision_accuracy": 0.8666666666666667,
+    "route_accuracy": 0.7666666666666667,
+    "exact_match": 0.7666666666666667,
+    "automatic_decisions": 14,
+    "wrong_automatic_decisions": [],
+    "human_review_rate": 0.5333333333333333,
+    "invalid_citation_rate": 0.0,
+    "required_clause_rate": 0.7666666666666667,
+    "eligible_amount_exact": 1.0,
+    "decision_confusion": {
+      "covered": {
+        "covered": 8,
+        "not_covered": 0,
+        "undetermined": 4
+      },
+      "not_covered": {
+        "covered": 0,
+        "not_covered": 6,
+        "undetermined": 0
+      },
+      "undetermined": {
+        "covered": 0,
+        "not_covered": 0,
+        "undetermined": 12
+      }
+    },
+    "route_confusion": {
+      "automatic": {
+        "automatic": 14,
+        "human_review": 4,
+        "fraud_review": 0
+      },
+      "human_review": {
+        "automatic": 0,
+        "human_review": 5,
+        "fraud_review": 0
+      },
+      "fraud_review": {
+        "automatic": 0,
+        "human_review": 3,
+        "fraud_review": 4
+      }
+    },
+    "fraud": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 3,
+      "tn": 23,
+      "precision": 1.0,
+      "recall": 0.5714285714285714,
+      "f1": 0.7272727272727273,
+      "review_threshold": 0.6,
+      "score_by_truth": {
+        "fraud": [
+          0.0,
+          0.0,
+          0.0,
+          0.6,
+          0.6,
+          0.6,
+          1.0
+        ],
+        "honest": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "errors_per_stage": {
+      "arbiter (sent to a human)": 16
+    },
+    "latency_ms": {
+      "mean": 34.44769666336166,
+      "p95": 104.99069999787025,
+      "min": 6.355599995004013,
+      "max": 107.76799998711795
+    },
+    "cost_per_claim_eur": 0.0,
+    "images": {
+      "photos": 27,
+      "read_by_vision": 0,
+      "vision_fallbacks": 0,
+      "vision_damage_accuracy": null,
+      "vision_caption_disagreements": 0,
+      "vision_zone_named": 0,
+      "caption_damage_accuracy": 1.0
+    },
+    "misses": [
+      {
+        "claim_id": "GEN-HOLDOUT-013",
+        "scenario": "fraud_inflated_only",
+        "expected": "undetermined / fraud_review",
+        "got": "undetermined / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-HOLDOUT-014",
+        "scenario": "honest_amount_near_threshold",
+        "expected": "covered / automatic",
+        "got": "undetermined / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-HOLDOUT-015",
+        "scenario": "fraud_inflated_and_predated",
+        "expected": "undetermined / fraud_review",
+        "got": "undetermined / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-HOLDOUT-016",
+        "scenario": "honest_zone_worded_differently",
+        "expected": "covered / automatic",
+        "got": "undetermined / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-HOLDOUT-019",
+        "scenario": "clean_covered",
+        "expected": "covered / automatic",
+        "got": "undetermined / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-HOLDOUT-022",
+        "scenario": "fraud_inflated_and_predated",
+        "expected": "undetermined / fraud_review",
+        "got": "undetermined / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-HOLDOUT-026",
+        "scenario": "clean_covered",
+        "expected": "covered / automatic",
+        "got": "undetermined / human_review",
+        "signals": []
+      }
+    ]
+  },
+  "holdout + llm": {
+    "claims": 30,
+    "decision_accuracy": 1.0,
+    "route_accuracy": 0.8666666666666667,
+    "exact_match": 0.8666666666666667,
+    "automatic_decisions": 14,
+    "wrong_automatic_decisions": [],
+    "human_review_rate": 0.5333333333333333,
+    "invalid_citation_rate": 0.0,
+    "required_clause_rate": 1.0,
+    "eligible_amount_exact": 1.0,
+    "decision_confusion": {
+      "covered": {
+        "covered": 12,
+        "not_covered": 0,
+        "undetermined": 0
+      },
+      "not_covered": {
+        "covered": 0,
+        "not_covered": 6,
+        "undetermined": 0
+      },
+      "undetermined": {
+        "covered": 0,
+        "not_covered": 0,
+        "undetermined": 12
+      }
+    },
+    "route_confusion": {
+      "automatic": {
+        "automatic": 14,
+        "human_review": 4,
+        "fraud_review": 0
+      },
+      "human_review": {
+        "automatic": 0,
+        "human_review": 5,
+        "fraud_review": 0
+      },
+      "fraud_review": {
+        "automatic": 0,
+        "human_review": 0,
+        "fraud_review": 7
+      }
+    },
+    "fraud": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "tn": 23,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "review_threshold": 0.6,
+      "score_by_truth": {
+        "fraud": [
+          0.6,
+          0.6,
+          0.6,
+          0.6,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "honest": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "errors_per_stage": {
+      "arbiter (sent to a human)": 16
+    },
+    "latency_ms": {
+      "mean": 1529.8876466675817,
+      "p95": 4704.634800000349,
+      "min": 1.4171999937389046,
+      "max": 4905.051399982767
+    },
+    "cost_per_claim_eur": 0.0,
+    "images": {
+      "photos": 27,
+      "read_by_vision": 0,
+      "vision_fallbacks": 0,
+      "vision_damage_accuracy": null,
+      "vision_caption_disagreements": 0,
+      "vision_zone_named": 0,
+      "caption_damage_accuracy": 1.0
+    },
+    "misses": [
+      {
+        "claim_id": "GEN-HOLDOUT-014",
+        "scenario": "honest_amount_near_threshold",
+        "expected": "covered / automatic",
+        "got": "covered / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-HOLDOUT-016",
+        "scenario": "honest_zone_worded_differently",
+        "expected": "covered / automatic",
+        "got": "covered / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-HOLDOUT-019",
+        "scenario": "clean_covered",
+        "expected": "covered / automatic",
+        "got": "covered / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-HOLDOUT-026",
+        "scenario": "clean_covered",
+        "expected": "covered / automatic",
+        "got": "covered / human_review",
+        "signals": []
+      }
+    ]
+  },
+  "holdout + vision": {
+    "claims": 30,
+    "decision_accuracy": 0.8666666666666667,
+    "route_accuracy": 0.7666666666666667,
+    "exact_match": 0.7666666666666667,
+    "automatic_decisions": 14,
+    "wrong_automatic_decisions": [],
+    "human_review_rate": 0.5333333333333333,
+    "invalid_citation_rate": 0.0,
+    "required_clause_rate": 0.7666666666666667,
+    "eligible_amount_exact": 1.0,
+    "decision_confusion": {
+      "covered": {
+        "covered": 8,
+        "not_covered": 0,
+        "undetermined": 4
+      },
+      "not_covered": {
+        "covered": 0,
+        "not_covered": 6,
+        "undetermined": 0
+      },
+      "undetermined": {
+        "covered": 0,
+        "not_covered": 0,
+        "undetermined": 12
+      }
+    },
+    "route_confusion": {
+      "automatic": {
+        "automatic": 14,
+        "human_review": 4,
+        "fraud_review": 0
+      },
+      "human_review": {
+        "automatic": 0,
+        "human_review": 5,
+        "fraud_review": 0
+      },
+      "fraud_review": {
+        "automatic": 0,
+        "human_review": 3,
+        "fraud_review": 4
+      }
+    },
+    "fraud": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 3,
+      "tn": 23,
+      "precision": 1.0,
+      "recall": 0.5714285714285714,
+      "f1": 0.7272727272727273,
+      "review_threshold": 0.6,
+      "score_by_truth": {
+        "fraud": [
+          0.0,
+          0.0,
+          0.0,
+          0.6,
+          0.6,
+          0.6,
+          1.0
+        ],
+        "honest": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "errors_per_stage": {
+      "arbiter (sent to a human)": 16
+    },
+    "latency_ms": {
+      "mean": 4663.606479996815,
+      "p95": 5723.744199989596,
+      "min": 4.156100010732189,
+      "max": 19061.873400001787
+    },
+    "cost_per_claim_eur": 0.0,
+    "images": {
+      "photos": 27,
+      "read_by_vision": 27,
+      "vision_fallbacks": 0,
+      "vision_damage_accuracy": 1.0,
+      "vision_caption_disagreements": 0,
+      "vision_zone_named": 7,
+      "caption_damage_accuracy": 1.0
+    },
+    "misses": [
+      {
+        "claim_id": "GEN-HOLDOUT-013",
+        "scenario": "fraud_inflated_only",
+        "expected": "undetermined / fraud_review",
+        "got": "undetermined / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-HOLDOUT-014",
+        "scenario": "honest_amount_near_threshold",
+        "expected": "covered / automatic",
+        "got": "undetermined / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-HOLDOUT-015",
+        "scenario": "fraud_inflated_and_predated",
+        "expected": "undetermined / fraud_review",
+        "got": "undetermined / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-HOLDOUT-016",
+        "scenario": "honest_zone_worded_differently",
+        "expected": "covered / automatic",
+        "got": "undetermined / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-HOLDOUT-019",
+        "scenario": "clean_covered",
+        "expected": "covered / automatic",
+        "got": "undetermined / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-HOLDOUT-022",
+        "scenario": "fraud_inflated_and_predated",
+        "expected": "undetermined / fraud_review",
+        "got": "undetermined / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-HOLDOUT-026",
+        "scenario": "clean_covered",
+        "expected": "covered / automatic",
+        "got": "undetermined / human_review",
+        "signals": []
+      }
+    ]
+  },
+  "holdout + vision + llm": {
+    "claims": 30,
+    "decision_accuracy": 1.0,
+    "route_accuracy": 0.8666666666666667,
+    "exact_match": 0.8666666666666667,
+    "automatic_decisions": 14,
+    "wrong_automatic_decisions": [],
+    "human_review_rate": 0.5333333333333333,
+    "invalid_citation_rate": 0.0,
+    "required_clause_rate": 1.0,
+    "eligible_amount_exact": 1.0,
+    "decision_confusion": {
+      "covered": {
+        "covered": 12,
+        "not_covered": 0,
+        "undetermined": 0
+      },
+      "not_covered": {
+        "covered": 0,
+        "not_covered": 6,
+        "undetermined": 0
+      },
+      "undetermined": {
+        "covered": 0,
+        "not_covered": 0,
+        "undetermined": 12
+      }
+    },
+    "route_confusion": {
+      "automatic": {
+        "automatic": 14,
+        "human_review": 4,
+        "fraud_review": 0
+      },
+      "human_review": {
+        "automatic": 0,
+        "human_review": 5,
+        "fraud_review": 0
+      },
+      "fraud_review": {
+        "automatic": 0,
+        "human_review": 0,
+        "fraud_review": 7
+      }
+    },
+    "fraud": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "tn": 23,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "review_threshold": 0.6,
+      "score_by_truth": {
+        "fraud": [
+          0.6,
+          0.6,
+          0.6,
+          0.6,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "honest": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "errors_per_stage": {
+      "arbiter (sent to a human)": 16
+    },
+    "latency_ms": {
+      "mean": 15646.9424500004,
+      "p95": 39433.89549999847,
+      "min": 8.503400022163987,
+      "max": 43980.68589999457
+    },
+    "cost_per_claim_eur": 0.0,
+    "images": {
+      "photos": 27,
+      "read_by_vision": 27,
+      "vision_fallbacks": 0,
+      "vision_damage_accuracy": 1.0,
+      "vision_caption_disagreements": 0,
+      "vision_zone_named": 7,
+      "caption_damage_accuracy": 1.0
+    },
+    "misses": [
+      {
+        "claim_id": "GEN-HOLDOUT-014",
+        "scenario": "honest_amount_near_threshold",
+        "expected": "covered / automatic",
+        "got": "covered / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-HOLDOUT-016",
+        "scenario": "honest_zone_worded_differently",
+        "expected": "covered / automatic",
+        "got": "covered / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-HOLDOUT-019",
+        "scenario": "clean_covered",
+        "expected": "covered / automatic",
+        "got": "covered / human_review",
+        "signals": []
+      },
+      {
+        "claim_id": "GEN-HOLDOUT-026",
+        "scenario": "clean_covered",
+        "expected": "covered / automatic",
+        "got": "covered / human_review",
+        "signals": []
+      }
+    ]
   }
 }

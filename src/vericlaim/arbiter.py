@@ -13,6 +13,8 @@ HIGH_RISK_FROM = 0.6
 # Fields read by a language model (0.6) therefore always reach a human.
 MIN_AUTOMATIC_CONFIDENCE = 0.7
 
+ROUTE_LABEL = {"fraud_review": "revue fraude", "human_review": "revue humaine"}
+
 
 def fraud_risk(score: float) -> str:
     if score < LOW_RISK_BELOW:
@@ -50,9 +52,9 @@ def contract_refusal(store: EvidenceStore) -> Decision | None:
             confidence=0.95,
             needs_human_review=False,
             explanation=(
-                "Mechanical failure without an insured collision is excluded from collision damage "
-                "coverage (clause C-02). This refusal rests on the contract alone, so no fraud "
-                "check was run."
+                "Une panne mécanique sans collision assurée est exclue de la garantie dommages "
+                "de collision (clause C-02). Ce refus repose uniquement sur le contrat : aucun "
+                "contrôle de fraude n'a été lancé."
             ),
         )
 
@@ -76,9 +78,10 @@ def contract_refusal(store: EvidenceStore) -> Decision | None:
             confidence=0.95,
             needs_human_review=False,
             explanation=(
-                f"The incident date {incident_date} is outside the policy period "
-                f"{terms.attributes['effective_from']} to {terms.attributes['effective_to']} (clause C-01). "
-                "This refusal rests on the contract alone, so no fraud check was run."
+                f"La date du sinistre ({incident_date}) est hors de la période de validité du "
+                f"contrat, du {terms.attributes['effective_from']} au "
+                f"{terms.attributes['effective_to']} (clause C-01). Ce refus repose uniquement sur "
+                "le contrat : aucun contrôle de fraude n'a été lancé."
             ),
         )
 
@@ -104,8 +107,8 @@ def decide(store: EvidenceStore) -> Decision:
             "confidence": min(decision.confidence, *(e.confidence for e in weak)),
             "error_state": "needs_human_review",
             "explanation": decision.explanation
-            + f" Some cited evidence was read with low confidence ({listed}): a human must "
-            "confirm it before the decision is applied.",
+            + f" Certaines preuves citées ont été lues avec une confiance faible ({listed}) : "
+            "un gestionnaire doit les confirmer avant d'appliquer la décision.",
         }
     )
 
@@ -151,10 +154,11 @@ def _decide_by_rules(store: EvidenceStore) -> Decision:
             confidence=0.0,
             needs_human_review=True,
             explanation=(
-                "The incident falls within the policy period (clause C-01), but the file "
-                f"contains contradictions to check before any payment: {issues} "
-                f"These signals call for a {route.replace('_', ' ')}; they are not proof of "
-                "fraud (clause C-04). No amount is proposed until a reviewer has checked them."
+                "Le sinistre se situe dans la période de validité du contrat (clause C-01), "
+                f"mais le dossier contient des contradictions à vérifier avant tout paiement : "
+                f"{issues} Ces signaux orientent le dossier vers une {ROUTE_LABEL[route]} ; ils "
+                "ne sont pas une preuve de fraude (clause C-04). Aucun montant n'est proposé "
+                "tant qu'un gestionnaire ne les a pas vérifiés."
             ),
             error_state="needs_human_review",
         )
@@ -186,9 +190,10 @@ def _decide_by_rules(store: EvidenceStore) -> Decision:
             confidence=0.9,
             needs_human_review=False,
             explanation=(
-                f"Collision within the policy period and covered by collision damage (clause C-01). "
-                f"The eligible amount is the estimate of {estimate:g} EUR minus the deductible of "
-                f"{deductible:g} EUR (clause C-05): {eligible:g} EUR."
+                "Collision survenue pendant la période de validité du contrat et couverte par la "
+                "garantie dommages de collision (clause C-01). Le montant éligible est le devis "
+                f"de {estimate:g} EUR moins la franchise de {deductible:g} EUR (clause C-05) : "
+                f"{eligible:g} EUR."
             ),
         )
 
@@ -196,10 +201,12 @@ def _decide_by_rules(store: EvidenceStore) -> Decision:
     missing = []
     if not damaged_images:
         missing.append(
-            "no attached image shows damage" if images else "no image was attached"
+            "aucune image jointe ne montre de dommage"
+            if images
+            else "aucune image n'a été jointe"
         )
     if estimate is None:
-        missing.append("no repair estimate was provided")
+        missing.append("aucun devis de réparation n'a été fourni")
     if _value(store, "ev-form-incident-type") == "collision" and missing:
         return Decision(
             **common,
@@ -215,10 +222,10 @@ def _decide_by_rules(store: EvidenceStore) -> Decision:
             confidence=0.0,
             needs_human_review=True,
             explanation=(
-                "The evidence of damage is incomplete: "
-                + "; ".join(missing)
-                + ". Missing evidence is not a sign of wrongdoing; a human reviewer should "
-                "request the missing documents before deciding (clause C-03)."
+                "Les preuves du dommage sont incomplètes : "
+                + " ; ".join(missing)
+                + ". Une pièce manquante n'est pas un indice de faute : un gestionnaire doit "
+                "demander les pièces manquantes avant de décider (clause C-03)."
             ),
             error_state="needs_human_review",
         )
@@ -231,6 +238,9 @@ def _decide_by_rules(store: EvidenceStore) -> Decision:
         citations=[],
         confidence=0.0,
         needs_human_review=True,
-        explanation="No rule reached a conclusion from the available evidence. A human must decide.",
+        explanation=(
+            "Aucune règle n'a permis de conclure à partir des preuves disponibles. "
+            "Un gestionnaire doit décider."
+        ),
         error_state="needs_human_review",
     )

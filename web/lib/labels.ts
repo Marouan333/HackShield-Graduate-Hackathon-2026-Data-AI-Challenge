@@ -86,7 +86,8 @@ export const MODE: Record<string, string> = {
 
 export const SPLIT: Record<string, string> = {
   dev: "dev (reglage)",
-  test: "test (non vu)",
+  test: "test v1 (non vu)",
+  holdout: "holdout (non vu)",
 };
 
 export const SCENARIO: Record<string, string> = {

@@ -1,4 +1,5 @@
 import json
+import re
 
 from vericlaim.cli import main
 from vericlaim.pipeline import run_claims
@@ -69,6 +70,7 @@ def test_missing_damage_evidence_goes_to_human_review(dataset, tmp_path):
     assert "C-03" in decision.citations
     assert "ev-image-damage-front-bumper" in decision.citations
     assert "fraud" not in decision.explanation.lower()
+    assert "pas un indice de faute" in decision.explanation
 
 
 def _set_attachments(dataset, index, attachments):
@@ -121,8 +123,8 @@ def test_contradictions_go_to_fraud_review_without_accusing(dataset, tmp_path):
         assert cited in decision.citations
     assert "estimate_dated_before_incident" in decision.fraud_signals
     text = decision.explanation.lower()
-    assert "fraudulent" not in text
-    assert "not proof" in text
+    assert "frauduleu" not in text
+    assert "pas une preuve de fraude" in text
 
 
 def test_a_date_perturbation_flips_the_estimate_date_signal(dataset, tmp_path):
@@ -145,3 +147,12 @@ def test_the_evidence_store_records_signals_and_issues(dataset, tmp_path):
     assert store["fraud"]["score"] >= 0.6
     assert store["consistency"]["status"] == "inconsistent"
     assert store["consistency"]["issues"]
+
+
+def test_every_explanation_is_written_in_french(dataset, tmp_path):
+    english = {"the", "is", "and", "was", "of", "no", "within", "must"}
+    french = {"le", "la", "les", "du", "des", "est", "un", "une"}
+    for decision in run_claims(dataset, tmp_path / "results"):
+        words = set(re.findall(r"[a-zà-ÿ]+", decision.explanation.lower()))
+        assert not words & english, (decision.claim_id, words & english)
+        assert words & french, decision.claim_id

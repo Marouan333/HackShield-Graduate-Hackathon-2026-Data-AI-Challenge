@@ -12,9 +12,9 @@ Les trois couches sont terminees : (1) chaine hors ligne a base de regles, (2) m
 | --- | --- |
 | Installation et lancement | `uv sync`, `npm --prefix web ci`, puis les commandes ci-dessous. Ecran : http://localhost:3000 |
 | Modeles et services externes | Aucun service externe ni cle API. Optionnel : `qwen2.5vl:7b` (vision) et `llama3.1:8b` (lecture de devis) via Ollama, en local. |
-| Jeu de test et chiffres | 30 dossiers generes avec une graine distincte, mesures une seule fois : voir [Mesures](#mesures). |
+| Jeu de test et chiffres | Jeu holdout de 30 dossiers, graine jamais utilisee, mesure une seule fois : decisions 100 %, routage 86,7 %, revue fraude precision et rappel 100 %, aucune decision automatique erronee (avec LLM). Le premier jeu de test est garde tel quel pour comparaison. Voir [Mesures](#mesures). |
 | Limites | Voir [Limites actuelles](#limites-actuelles). |
-| Cout | 0 EUR d'API par dossier. Mode regles : aucun GPU, 23 ms par dossier. Avec les deux modeles : un GPU de 8 Go, 9,4 s par dossier en moyenne. |
+| Cout | 0 EUR d'API par dossier. Mode regles : aucun GPU, 34 ms par dossier. Avec le LLM seul : 1,5 s. Avec les deux modeles : un GPU de 8 Go, 15,6 s par dossier en moyenne. |
 | Donnees | Uniquement les donnees synthetiques du depot. Aucune donnee personnelle ni secret ; un controle gitleaks tourne a chaque commit. |
 
 ### Installer et lancer
@@ -37,7 +37,7 @@ La commande `run` ecrit, pour chaque dossier, `results/<id>.json` (la decision),
 | --- | --- | --- | --- | --- |
 | `CLM-SYN-001` | `covered`, 1550 EUR (devis 1850 moins franchise 300) | automatique | faible | C-01, C-05 |
 | `CLM-SYN-002` | `undetermined`, aucune image ne montre de dommage et aucun devis | revue humaine | inconnu | C-03 |
-| `CLM-SYN-003` | `undetermined`, montant declare 5,3 fois le devis, devis date avant le sinistre | revue fraude | eleve (0,9) | C-01, C-04 |
+| `CLM-SYN-003` | `undetermined`, montant declare 5,3 fois le devis, devis date avant le sinistre | revue fraude | eleve (1,0) | C-01, C-04 |
 | `CLM-SYN-004` | `not_covered`, panne mecanique exclue | automatique | faible | C-02 |
 
 Les quatre cas correspondent a `expected-results.json`. Le test [tests/test_synthetic_cases.py](tests/test_synthetic_cases.py) le verifie a chaque controle.
@@ -46,7 +46,7 @@ Les quatre cas correspondent a `expected-results.json`. Le test [tests/test_synt
 
 1. **Validation** (`validate.py`) : chaque piece jointe est verifiee avant lecture. Fichier absent, type non pris en charge, chemin hors du dossier `data/` ou police inconnue donnent `invalid_input` ; fichier vide ou binaire donne `low_quality`. Le dossier part en revue humaine, sans plantage.
 2. **Extraction** (`extract.py`) : formulaire, conditions de la police, devis (montant, date, zone) et legendes des images SVG deviennent des preuves `ev-...`.
-3. **Controles** (`consistency.py`, `fraud.py`) : trois contradictions nommees, chacune liee a ses preuves. Le score est une somme de poids fixes (0,45 ; 0,45 ; 0,3) plafonnee a 1. A partir de 0,6 : revue fraude ; en dessous, avec au moins un signal : revue humaine.
+3. **Controles** (`consistency.py`, `fraud.py`) : trois contradictions nommees, chacune liee a ses preuves. Le score est une somme de poids fixes plafonnee a 1 : 0,6 pour un montant declare superieur a 1,5 fois le devis, 0,6 pour un devis date avant le sinistre (deux impossibilites documentaires, chacune suffit a saisir l'equipe fraude), 0,3 pour une zone abimee que le devis ne nomme pas (plus faible : seule, elle reste en revue humaine). A partir de 0,6 : revue fraude ; en dessous, avec au moins un signal : revue humaine. La comparaison des zones tient compte des synonymes courants (portiere et porte, pare-chocs et bouclier, hayon et coffre, aile et garde-boue, droit et droite), sans jamais confondre deux cotes, deux positions ou deux pieces.
 4. **Schema** : l'EvidenceStore est valide contre le schema officiel ; un echec donne `extraction_failed`.
 5. **Arbitre** (`arbiter.py`) : il ne recoit que l'EvidenceStore valide, jamais les fichiers bruts. Un test supprime les fichiers et interdit toute lecture disque pendant la decision.
 6. **Verification des citations** (`citations.py`) : un `evidence_id` ou une clause inconnus rejettent la decision (`citation_invalid`) et le dossier part en revue humaine.
@@ -83,7 +83,7 @@ Sur un dossier en revue humaine ou en revue fraude, le relecteur choisit couvert
 
 Chaque dossier recoit aussi un projet de courrier en francais (`results/letters/<id>.txt`), affiche dans le detail. Il est construit a partir de la decision et des seules preuves citees, et doit etre relu par un gestionnaire avant envoi. Un dossier en revue recoit un courrier neutre : aucun signal ni score n'y est mentionne.
 
-La page **Mesures** (http://localhost:3000/mesures) presente les resultats de `results/metrics.json` et `results/perturbations.json` : choix du jeu (dev ou test) et du mode, exactitudes, decisions automatiques erronees, taux de revue, precision et rappel de la revue fraude, latence, matrices de confusion, comparaison des quatre modes, dossiers mal routes et perturbations.
+La page **Mesures** (http://localhost:3000/mesures) presente les resultats de `results/metrics.json` et `results/perturbations.json` : choix du jeu (dev, test v1 ou holdout ; holdout par defaut) et du mode, exactitudes, decisions automatiques erronees, taux de revue, precision et rappel de la revue fraude, latence, matrices de confusion, comparaison des quatre modes, dossiers mal routes et perturbations.
 
 ### Modeles locaux optionnels (couche 2)
 
@@ -108,28 +108,43 @@ uv run python eval/evaluate.py --split dev [--vision] [--llm]
 uv run python eval/perturb.py                  # 7 perturbations
 ```
 
-Les etiquettes viennent du scenario genere (ce qui s'est vraiment passe), pas des regles. Le jeu `test` (graine distincte) n'a ete genere et mesure qu'une fois, a la fin de la couche 2, sans reglage ensuite. Resultats complets : [results/metrics.md](results/metrics.md).
+Les etiquettes viennent du scenario genere (ce qui s'est vraiment passe), pas des regles. Trois jeux de 30 dossiers, chacun avec sa graine :
 
-| Jeu `test` (30 dossiers, non vu) | Regles | + LLM | + vision | + vision + LLM |
+- `dev` : jeu de reglage. Ses chiffres sont optimistes.
+- `test` (v1) : genere et mesure une seule fois a la fin de la couche 2, garde tel quel. Il a revele deux defauts, corriges ensuite sur `dev` uniquement : une fraude a une seule contradiction partait en revue humaine (poids 0,45, sous le seuil de 0,6), et un devis qui nomme la piece autrement (porte pour portiere) etait signale.
+- `holdout` : graine jamais utilisee, genere apres cette correction et mesure une seule fois, sans reglage ensuite. C'est le chiffre qui fait foi pour le code actuel.
+
+Resultats complets : [results/metrics.md](results/metrics.md).
+
+```bash
+uv run python eval/generate.py --seed holdout
+uv run python eval/evaluate.py --split holdout [--vision] [--llm]
+```
+
+| Jeu `holdout` (30 dossiers, non vu) | Regles | + LLM | + vision | + vision + LLM |
 | --- | --- | --- | --- | --- |
-| Exactitude des decisions | 83,3 % | 93,3 % | 83,3 % | 93,3 % |
-| Exactitude du routage | 70,0 % | 70,0 % | 70,0 % | 70,0 % |
-| Decisions automatiques / erronees | 13 / 0 | 13 / 0 | 13 / 0 | 13 / 0 |
+| Exactitude des decisions | 86,7 % | 100 % | 86,7 % | 100 % |
+| Exactitude du routage | 76,7 % | 86,7 % | 76,7 % | 86,7 % |
+| Decisions automatiques / erronees | 14 / 0 | 14 / 0 | 14 / 0 | 14 / 0 |
 | Citations invalides | 0 % | 0 % | 0 % | 0 % |
-| Revue fraude : precision / rappel | 100 % / 42,9 % | 100 % / 42,9 % | 100 % / 42,9 % | 100 % / 42,9 % |
-| Latence moyenne / p95 | 23 ms / 56 ms | 1,2 s / 4,6 s | 4,8 s / 5,9 s | 9,4 s / 25,0 s |
+| Revue fraude : precision / rappel | 100 % / 57,1 % | 100 % / 100 % | 100 % / 57,1 % | 100 % / 100 % |
+| Latence moyenne / p95 | 34 ms / 105 ms | 1,5 s / 4,7 s | 4,7 s / 5,7 s | 15,6 s / 39,4 s |
 
-Les erreurs par etape (validation, extraction, schema, arbitre, citations) sont comptees dans [results/metrics.md](results/metrics.md) : sur le jeu de test, aucune erreur de validation, d'extraction ni de citation ; 17 dossiers sont envoyes a un humain par l'arbitre.
+Pour comparaison, le jeu `test` v1 avec le code de l'epoque : decisions 83,3 % (regles) et 93,3 % (avec LLM), routage 70 %, rappel fraude 42,9 %, precision 100 %, aucune decision automatique erronee.
 
-Aucune decision automatique erronee sur les 240 passages (dev et test, quatre modes). Toutes les erreurs envoient un dossier vers un humain : fraudes a une seule contradiction orientees en revue humaine plutot qu'en revue fraude, devis qui nomme la piece autrement, lectures par le modele a confirmer. Les 7 perturbations (fichier absent, date modifiee, fichier illisible, citation inventee, instructions cachees dans un devis, y compris lues par un modele qui leur obeit) finissent toutes dans l'etat attendu.
+En mode regles seul, les fraudes manquees sont des devis rediges en texte libre que les regles ne savent pas lire : sans montant, le dossier part en revue humaine. Avec le LLM, les 4 erreurs de routage restantes sont toutes des devis lus par le modele : le montant est juste, mais une lecture par le modele est toujours confirmee par un humain (confiance 0,6, sous le seuil de 0,7). C'est un choix de securite, pas un defaut a corriger.
+
+Les erreurs par etape (validation, extraction, schema, arbitre, citations) sont comptees dans [results/metrics.md](results/metrics.md) : sur le jeu holdout, aucune erreur de validation, d'extraction ni de citation ; 16 dossiers sont envoyes a un humain par l'arbitre.
+
+Aucune decision automatique erronee sur les 360 passages (dev, test v1 et holdout, quatre modes chacun) : toutes les erreurs envoient un dossier vers un humain. Les 7 perturbations (fichier absent, date modifiee, fichier illisible, citation inventee, instructions cachees dans un devis, y compris lues par un modele qui leur obeit) finissent toutes dans l'etat attendu.
 
 ### Limites actuelles
 
 - Les photos generees sont des dessins avec une zone rouge : la vision y voit le dommage 27 fois sur 27, mais cela ne mesure pas des photos reelles (VehiDE non utilise). Elle nomme la piece abimee dans 9 cas sur 27 seulement ; la zone vient donc de la legende.
-- Une fraude a une seule contradiction part en revue humaine, pas en revue fraude (rappel 42,9 %). Poids et seuils ont ete fixes avant le jeu de test et n'ont pas ete regles dessus.
+- Faux positifs possibles : un devis date avant le sinistre suffit desormais a saisir l'equipe fraude. Une simple erreur de saisie de date y enverra donc un dossier honnete. Le score oriente le dossier, il ne prouve rien (clause C-04) : c'est un gestionnaire qui tranche. Sur les jeux generes, aucun dossier honnete n'a atteint le seuil (precision 100 %), mais ces jeux ne contiennent pas d'erreurs de saisie.
+- Les poids et la table de synonymes ont ete corriges apres le jeu test v1, sur le jeu dev. Le jeu holdout mesure le resultat, mais il sort du meme generateur : de vrais devis peuvent nommer les pieces autrement.
 - La confiance annoncee par le modele de vision est mal calibree (souvent 0,5 quand il a raison) ; c'est l'accord avec la legende qui la releve.
-- Les deux modeles se partagent 8 Go de memoire graphique : avec les deux options, la latence monte a 9 s en moyenne. Le premier appel charge le modele (environ 3 minutes).
-- Les explications des decisions sont redigees en anglais ; l'ecran et les courriers sont en francais.
+- Les deux modeles se partagent 8 Go de memoire graphique : avec les deux options, la latence monte a 15 s en moyenne (39 s au p95). Le premier appel charge le modele (environ 3 minutes).
 - Non mesure : photos reelles, devis PDF scannes, audio, et fraudes plus subtiles que les trois contradictions codees. Les perturbations portent sur deux dossiers seulement.
 
 ### Questions de soutenance

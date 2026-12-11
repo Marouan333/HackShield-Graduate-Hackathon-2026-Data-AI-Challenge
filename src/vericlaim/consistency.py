@@ -4,6 +4,7 @@ A check that lacks one of its two sides finds nothing: missing evidence is handl
 (human review), never counted as a contradiction.
 """
 
+import re
 import unicodedata
 from dataclasses import dataclass
 
@@ -26,6 +27,37 @@ def _plain(text: str) -> str:
     )
 
 
+# Usual French wordings of the same car part or side, mapped to one form. Only words that
+# name the same thing: a synonym never turns one side, position or part into another.
+ZONE_SYNONYMS = {
+    "portiere": "porte",
+    "bouclier": "pare-chocs",
+    "pare-choc": "pare-chocs",
+    "parechoc": "pare-chocs",
+    "parechocs": "pare-chocs",
+    "coffre": "hayon",
+    "garde-boue": "aile",
+    "droit": "droite",
+    "ar": "arriere",
+    "av": "avant",
+}
+ZONE_FILLER = {"de", "du", "la", "le", "l", "les", "d", "moteur"}
+
+
+def _zone_words(text: str) -> frozenset[str]:
+    words = re.split(r"[\s']+", _plain(text))
+    return frozenset(
+        ZONE_SYNONYMS.get(w, w) for w in words if w and w not in ZONE_FILLER
+    )
+
+
+def _zone_named(image_zone: str, estimate_zone: str) -> bool:
+    """True when one zone of the estimate names every word of the image zone."""
+    wanted = _zone_words(image_zone)
+    parts = re.split(r"\s+et\s+|[,;+/]", _plain(estimate_zone))
+    return any(wanted <= _zone_words(part) for part in parts)
+
+
 def find(evidences: list[Evidence]) -> list[Contradiction]:
     by_id = {e.evidence_id: e for e in evidences}
 
@@ -39,8 +71,9 @@ def find(evidences: list[Evidence]) -> list[Contradiction]:
         found.append(
             Contradiction(
                 "amount_far_above_estimate",
-                f"The declared amount of {declared:g} EUR is {declared / estimate:.1f} times "
-                f"the repair estimate of {estimate:g} EUR.",
+                f"Le montant déclaré de {declared:g} EUR vaut "
+                f"{f'{declared / estimate:.1f}'.replace('.', ',')} fois le devis de réparation "
+                f"de {estimate:g} EUR.",
                 ("ev-form-amount", "ev-pdf-estimate-amount"),
             )
         )
@@ -53,8 +86,8 @@ def find(evidences: list[Evidence]) -> list[Contradiction]:
         found.append(
             Contradiction(
                 "estimate_dated_before_incident",
-                f"The repair estimate is dated {estimate_date}, before the declared incident "
-                f"date {incident}.",
+                f"Le devis de réparation est daté du {estimate_date}, avant la date du sinistre "
+                f"déclarée ({incident}).",
                 ("ev-form-incident-date", "ev-pdf-estimate-date"),
             )
         )
@@ -65,12 +98,12 @@ def find(evidences: list[Evidence]) -> list[Contradiction]:
             zone = (
                 image.attributes.get("zone") if image.source_type == "image" else None
             )
-            if zone and _plain(zone) not in _plain(estimate_zone):
+            if zone and not _zone_named(zone, estimate_zone):
                 found.append(
                     Contradiction(
                         "damage_zone_mismatch",
-                        f"The image {image.evidence_id} shows damage on '{zone}', which the "
-                        f"repair estimate ('{estimate_zone}') does not mention.",
+                        f"L'image {image.evidence_id} montre un dommage sur « {zone} », que le "
+                        f"devis de réparation (« {estimate_zone} ») ne mentionne pas.",
                         (image.evidence_id, "ev-pdf-estimate-zone"),
                     )
                 )

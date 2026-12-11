@@ -5,6 +5,7 @@ evaluation can show real errors. Some scenarios sit close to the rule thresholds
 
     uv run python eval/generate.py --seed dev     # tuning split
     uv run python eval/generate.py --seed test    # held out: generate and score once, at the end
+    uv run python eval/generate.py --seed holdout # second held-out set, after the fraud and zone fix
 
 Only eval/ and tests/ read labels.json. The code in src/ never does.
 """
@@ -20,7 +21,7 @@ ROOT = Path(__file__).parents[1]
 CONTRACT = (
     ROOT / "data" / "synthetic-dataset" / "contracts" / "auto-policy-synthetic.md"
 )
-SEEDS = {"dev": 20261210, "test": 20261211}
+SEEDS = {"dev": 20261210, "test": 20261211, "holdout": 20261212}
 
 # How many claims of each scenario in a split of 30. Scaled for other sizes.
 SCENARIOS = {

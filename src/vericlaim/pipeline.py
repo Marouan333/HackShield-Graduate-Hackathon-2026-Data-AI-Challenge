@@ -11,6 +11,12 @@ from vericlaim.loader import load_claims
 from vericlaim.models import Claim, Consistency, Decision, EvidenceStore, Fraud, Policy
 from vericlaim.validate import Problem, check_attachment
 
+DECISION_LABEL = {
+    "covered": "couvert",
+    "not_covered": "non couvert",
+    "undetermined": "indéterminé",
+}
+
 # Which extractor reads which file type. Code decides; no model chooses the checks.
 READERS = {".svg": extract.from_image, ".txt": extract.from_estimate}
 OPTIONAL_READERS = {
@@ -45,7 +51,7 @@ def build_store(
     policy = policies.get(claim.policy_id)
     if policy is None:
         problems.append(
-            Problem("invalid_input", f"Policy {claim.policy_id} is not known.")
+            Problem("invalid_input", f"Le contrat {claim.policy_id} est inconnu.")
         )
     else:
         evidences += extract.from_policy(policy)
@@ -113,8 +119,8 @@ def process(
         return store, _to_human(
             claim.claim_id,
             worst,
-            "The claim inputs could not all be read, so no automatic decision was made: "
-            + " ".join(p.message for p in problems),
+            "Certaines pièces du dossier n'ont pas pu être lues : aucune décision automatique "
+            "n'a été prise. " + " ".join(p.message for p in problems),
         )
     if arbiter.contract_refusal(store) is None:
         store = with_checks(store)
@@ -123,7 +129,7 @@ def process(
         return store, _to_human(
             claim.claim_id,
             "extraction_failed",
-            "The evidence failed schema validation: " + "; ".join(errors),
+            "Les preuves extraites ne respectent pas le schéma : " + " ; ".join(errors),
         )
 
     decision = arbiter.decide(store)
@@ -132,8 +138,8 @@ def process(
         return store, _to_human(
             claim.claim_id,
             "citation_invalid",
-            f"The proposed '{decision.decision}' decision was rejected: "
-            + "; ".join(problems)
+            f"La décision proposée ({DECISION_LABEL[decision.decision]}) a été rejetée : "
+            + " ; ".join(problems)
             + ".",
         )
     return store, decision

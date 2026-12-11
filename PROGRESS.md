@@ -123,16 +123,30 @@
   panel goes under the claim; below 860 px everything stacks. Browser-checked at 1440 px and in the narrow pane;
   a test review saved, opened the history tab and was then deleted. `app/site-header.tsx` is no longer used.
 
+- Pushed the restyle to origin (44e23cf).
+- Accuracy pass (user approved: fix the misses, close loose ends, fresh held-out set). Fixes made on dev only:
+  amount and date signals weigh 0.6 each (one alone reaches fraud review), the zone signal stays 0.3 (alone it is
+  medium, human review); the zone check maps usual synonyms (portiere/porte, pare-chocs/bouclier, hayon/coffre,
+  aile/garde-boue, droit/droite) and matches each zone of a multi-zone estimate on its own. Tests written first and
+  seen failing. All decision explanations, validation and citation messages are now French (a test checks the
+  four cases). CLM-SYN-003 now scores 1.0 (was 0.9). Recommend test shown failing against a stub (5 of 6), passing
+  with the module. `web/app/site-header.tsx` deleted.
+  Dev, rules / +llm: decisions 90 / 100 %, routes 76.7 / 90 %, fraud recall 42.9 / 100 %, precision 100 %.
+  The first test split was NOT re-scored; its numbers stay as the Layer 2 record. A new split `holdout`
+  (seed 20261212, never generated before) was generated after the fix and scored once in four modes, no change
+  after. Holdout, rules / +llm / +vision / +both: decisions 86.7 / 100 / 86.7 / 100 %, routes 76.7 / 86.7 / 76.7 /
+  86.7 %, fraud precision 100 %, recall 57.1 / 100 / 57.1 / 100 %, automatic 14 with 0 wrong in every mode,
+  latency mean 34 ms / 1.5 s / 4.7 s / 15.6 s. Remaining misses: prose estimates (rules cannot read them; with the
+  LLM the amount is right but a human confirms by design). 7 of 7 perturbations pass (changed date now goes to fraud
+  review). Live Ollama tests pass (19 passed with VERICLAIM_LIVE_TESTS=1). Mesures page opens on holdout.
+
 ## Next
-- Push the restyle to `origin` (waiting for the user's yes). Delete the unused `web/app/site-header.tsx` if the user agrees.
+- Push the accuracy pass to `origin` (ask the user first).
 - Deliverables: PDF report (team table only in private/), 5 to 8 minute demo.
 - Fresh clone: run `npm --prefix web ci` before `node scripts/check.mjs`, or the web steps fail.
-- Do not re-score the test split after any change: it would no longer be held out.
-- Open tuning question (dev split only, never the test split): whether one strong signal should go to fraud review,
-  and whether the zone check should accept synonyms. Decide with the user.
-- Never generate or score the test split before Slice 11.
+- Do not re-score `test` or `holdout` after any change: both are held out and scored once.
 - After regenerating `results/`, copy `results/CLM-SYN-001.json` to `results/example-decision.json` or the test fails.
-- Decision explanations are in English; the jury reads French. Decide before the demo whether to translate them.
+- Before the demo: delete `results/review-log.jsonl` if a rehearsal created it.
 
 ## How to check
 - `node scripts/check.mjs` (needs uv, node and gitleaks on PATH)

@@ -13,6 +13,6 @@
   ],
   "confidence": 0.95,
   "needs_human_review": false,
-  "explanation": "Mechanical failure without an insured collision is excluded from collision damage coverage (clause C-02). This refusal rests on the contract alone, so no fraud check was run.",
+  "explanation": "Une panne mécanique sans collision assurée est exclue de la garantie dommages de collision (clause C-02). Ce refus repose uniquement sur le contrat : aucun contrôle de fraude n'a été lancé.",
   "error_state": null
 }

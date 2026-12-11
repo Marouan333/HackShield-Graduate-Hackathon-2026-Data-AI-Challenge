@@ -19,24 +19,26 @@ def check_attachment(path: Path, data_root: Path) -> Problem | None:
     name = path.name
     if not path.resolve().is_relative_to(Path(data_root).resolve()):
         return Problem(
-            "invalid_input", f"Attachment {name} is outside the data folder."
+            "invalid_input", f"La pièce {name} est en dehors du dossier de données."
         )
     if path.suffix.lower() not in SUPPORTED_SUFFIXES:
         return Problem(
-            "invalid_input", f"Attachment {name} has an unsupported file type."
+            "invalid_input", f"La pièce {name} a un type de fichier non pris en charge."
         )
     if not path.is_file():
-        return Problem("invalid_input", f"Attachment {name} is missing.")
+        return Problem("invalid_input", f"La pièce {name} est introuvable.")
     size = path.stat().st_size
     if size == 0:
-        return Problem("low_quality", f"Attachment {name} is empty.")
+        return Problem("low_quality", f"La pièce {name} est vide.")
     if size > MAX_BYTES:
-        return Problem("invalid_input", f"Attachment {name} is too large to read.")
+        return Problem(
+            "invalid_input", f"La pièce {name} est trop volumineuse pour être lue."
+        )
     raw = path.read_bytes()
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
-        return Problem("low_quality", f"Attachment {name} is not readable text.")
+        return Problem("low_quality", f"La pièce {name} n'est pas un texte lisible.")
     if "\x00" in text or not text.strip():
-        return Problem("low_quality", f"Attachment {name} has no readable content.")
+        return Problem("low_quality", f"La pièce {name} n'a aucun contenu lisible.")
     return None

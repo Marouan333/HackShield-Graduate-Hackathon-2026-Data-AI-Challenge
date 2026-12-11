@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { RESULTS_DIR } from "./results.mjs";
 
-export const SPLITS = ["dev", "test"];
+export const SPLITS = ["dev", "test", "holdout"];
 export const MODES = [
   { id: "rules", suffix: "" },
   { id: "llm", suffix: " + llm" },
@@ -26,11 +26,11 @@ export function runKey(split, mode) {
 }
 
 /**
- * The run named by the query string, or the held-out test split with rules only.
+ * The run named by the query string, or the fresh holdout split with rules only.
  * @param {{ split?: unknown, mode?: unknown }} params
  */
 export function pickRun(params) {
-  const split = SPLITS.includes(/** @type {string} */ (params.split)) ? /** @type {string} */ (params.split) : "test";
+  const split = SPLITS.includes(/** @type {string} */ (params.split)) ? /** @type {string} */ (params.split) : "holdout";
   const mode = MODES.some((m) => m.id === params.mode) ? /** @type {string} */ (params.mode) : "rules";
   return { split, mode, key: runKey(split, mode) };
 }

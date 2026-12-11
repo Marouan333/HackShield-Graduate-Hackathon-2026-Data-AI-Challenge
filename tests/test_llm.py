@@ -106,7 +106,7 @@ def test_a_model_read_amount_never_pays_automatically(dataset, tmp_path, monkeyp
     assert decision.eligible_amount_eur == 1550
     assert decision.route == "human_review"
     assert decision.needs_human_review is True
-    assert "confirm" in decision.explanation
+    assert "confirmer" in decision.explanation
 
 
 def test_an_obedient_model_cannot_turn_a_hidden_instruction_into_a_payment(

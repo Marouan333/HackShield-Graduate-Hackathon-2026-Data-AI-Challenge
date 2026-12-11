@@ -3,10 +3,13 @@
 from vericlaim.consistency import Contradiction
 from vericlaim.models import Fraud
 
-# Weights are fixed in code and documented. Two independent signals reach high risk (>= 0.6).
+# Weights are fixed in code and documented. High risk (fraud review) starts at 0.6.
+# A declared amount far above the estimate, or an estimate dated before the incident, is a
+# document-level impossibility: one of them is enough to send the file to the fraud team.
+# A damage zone the estimate words differently is weaker: alone it stays medium (human review).
 WEIGHTS = {
-    "amount_far_above_estimate": 0.45,
-    "estimate_dated_before_incident": 0.45,
+    "amount_far_above_estimate": 0.6,
+    "estimate_dated_before_incident": 0.6,
     "damage_zone_mismatch": 0.3,
 }
 

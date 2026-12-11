@@ -17,6 +17,6 @@
   ],
   "confidence": 0.9,
   "needs_human_review": false,
-  "explanation": "Collision within the policy period and covered by collision damage (clause C-01). The eligible amount is the estimate of 1850 EUR minus the deductible of 300 EUR (clause C-05): 1550 EUR.",
+  "explanation": "Collision survenue pendant la période de validité du contrat et couverte par la garantie dommages de collision (clause C-01). Le montant éligible est le devis de 1850 EUR moins la franchise de 300 EUR (clause C-05) : 1550 EUR.",
   "error_state": null
 }

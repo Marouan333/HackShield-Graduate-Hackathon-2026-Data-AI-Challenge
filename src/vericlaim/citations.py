@@ -12,17 +12,17 @@ def citation_problems(
     clause_ids = [c for c in decision.citations if not c.startswith("ev-")]
 
     problems += [
-        f"{c} is not in the EvidenceStore" for c in evidence_ids if store.get(c) is None
+        f"{c} n'existe pas dans l'EvidenceStore"
+        for c in evidence_ids
+        if store.get(c) is None
     ]
     problems += [
-        f"{c} is not a clause of the contract" for c in clause_ids if c not in clauses
+        f"{c} n'est pas une clause du contrat" for c in clause_ids if c not in clauses
     ]
 
     if decision.decision != "undetermined":
         if not evidence_ids:
-            problems.append(f"a '{decision.decision}' decision cites no evidence")
+            problems.append("la décision ne cite aucune preuve")
         if not clause_ids:
-            problems.append(
-                f"a '{decision.decision}' decision cites no contract clause"
-            )
+            problems.append("la décision ne cite aucune clause du contrat")
     return problems

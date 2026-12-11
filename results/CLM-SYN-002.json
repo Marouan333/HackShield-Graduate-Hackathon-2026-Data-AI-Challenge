@@ -14,6 +14,6 @@
   ],
   "confidence": 0.0,
   "needs_human_review": true,
-  "explanation": "The evidence of damage is incomplete: no attached image shows damage; no repair estimate was provided. Missing evidence is not a sign of wrongdoing; a human reviewer should request the missing documents before deciding (clause C-03).",
+  "explanation": "Les preuves du dommage sont incomplètes : aucune image jointe ne montre de dommage ; aucun devis de réparation n'a été fourni. Une pièce manquante n'est pas un indice de faute : un gestionnaire doit demander les pièces manquantes avant de décider (clause C-03).",
   "error_state": "needs_human_review"
 }

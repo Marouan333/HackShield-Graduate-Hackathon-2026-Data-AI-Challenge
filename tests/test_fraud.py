@@ -1,4 +1,4 @@
-from vericlaim import consistency, fraud
+from vericlaim import arbiter, consistency, fraud
 from vericlaim.models import Evidence
 
 
@@ -104,3 +104,41 @@ def test_the_score_stays_between_zero_and_one():
     summary = consistency.summarize(found)
     assert summary.status == "inconsistent"
     assert len(summary.issues) == 3
+
+
+def test_one_strong_signal_alone_reaches_fraud_review_and_the_zone_signal_does_not():
+    # An inflated amount or an estimate dated before the incident is enough on its own to
+    # send the file to the fraud team. A zone worded oddly is weaker: ordinary human review.
+    for changes in ({"declared": 9800.0}, {"incident": "2026-11-25"}):
+        result = fraud.score(consistency.find(clean_file(**changes)))
+        assert arbiter.fraud_risk(result.score) == "high", changes
+    zone_only = fraud.score(consistency.find(clean_file(image_zone="hayon arriere")))
+    assert arbiter.fraud_risk(zone_only.score) == "medium"
+
+
+def test_the_same_zone_worded_with_a_synonym_is_not_a_signal():
+    pairs = [
+        ("portiere avant gauche", "porte avant gauche"),
+        ("Portière arrière droite", "porte AR droite"),
+        ("pare-chocs avant", "bouclier avant"),
+        ("pare-chocs avant", "pare-choc avant"),
+        ("hayon arriere", "coffre arriere"),
+        ("aile arriere droite", "garde-boue arriere droit"),
+        ("capot", "capot moteur"),
+    ]
+    for image_zone, estimate_zone in pairs:
+        found = codes(clean_file(image_zone=image_zone, estimate_zone=estimate_zone))
+        assert "damage_zone_mismatch" not in found, (image_zone, estimate_zone)
+
+
+def test_a_synonym_never_hides_another_side_position_or_part():
+    cases = [
+        ("portiere avant gauche", "porte avant droite"),
+        ("pare-chocs avant", "bouclier arriere"),
+        ("hayon arriere", "capot moteur"),
+        # Each zone of a multi-zone estimate is matched on its own.
+        ("porte arriere droite", "porte avant gauche et aile arriere droite"),
+    ]
+    for image_zone, estimate_zone in cases:
+        found = codes(clean_file(image_zone=image_zone, estimate_zone=estimate_zone))
+        assert "damage_zone_mismatch" in found, (image_zone, estimate_zone)

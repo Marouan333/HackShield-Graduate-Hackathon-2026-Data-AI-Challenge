@@ -105,9 +105,11 @@ export default async function Mesures({
         </div>
 
         <p className="banner">
-          {pick.split === "test"
-            ? "Jeu test : 30 dossiers generes avec une graine distincte, mesures une seule fois a la fin de la couche 2, jamais utilises pour regler les seuils."
-            : "Jeu dev : 30 dossiers utilises pour regler les seuils et les regles. Ses chiffres sont donc optimistes ; le jeu test fait foi."}
+          {pick.split === "holdout"
+            ? "Jeu holdout : 30 dossiers generes avec une graine jamais utilisee, apres la derniere correction des regles, et mesures une seule fois. C'est le chiffre qui fait foi pour le code actuel."
+            : pick.split === "test"
+              ? "Jeu test v1 : 30 dossiers mesures une seule fois a la fin de la couche 2, avec les regles de l'epoque. Garde tel quel pour l'historique : il n'a pas ete re-mesure apres la correction des poids de fraude et des synonymes de zone."
+              : "Jeu dev : 30 dossiers utilises pour regler les seuils et les regles. Ses chiffres sont donc optimistes ; le jeu holdout fait foi."}
         </p>
 
         {!run ? (

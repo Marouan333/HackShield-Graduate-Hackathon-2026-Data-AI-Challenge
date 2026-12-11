@@ -20,7 +20,7 @@
     "crashed": false,
     "passed": true,
     "decision": "undetermined",
-    "route": "human_review",
+    "route": "fraud_review",
     "error_state": "needs_human_review",
     "signals": [
       "estimate_dated_before_incident"
