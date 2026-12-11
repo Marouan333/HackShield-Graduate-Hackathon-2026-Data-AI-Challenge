@@ -180,7 +180,7 @@ export default async function Page({
                     <span className={`badge ${c.route}`}>{label(ROUTE, c.route)}</span>
                     <span className={`outcome ${c.decision}`}>{label(DECISION, c.decision)}</span>
                   </span>
-                  <RiskBar score={c.fraud_score} small />
+                  <RiskBar score={c.fraud_risk === "unknown" ? null : c.fraud_score} small />
                   {reviewed && <span className="row-reviewed">Revu : {label(REVIEW_ACTION, reviewed.action)}</span>}
                 </Link>
               </li>
@@ -280,7 +280,7 @@ function Detail({
           <dl className="verdict-facts">
             <div>
               <dt>Montant éligible</dt>
-              <dd className="num">{euros(d.eligible_amount_eur)}</dd>
+              <dd className="num">{d.eligible_amount_eur === null ? "Non calculé" : euros(d.eligible_amount_eur)}</dd>
             </div>
             <div>
               <dt>Confiance</dt>
@@ -385,9 +385,11 @@ function Detail({
                             <div className="evidence-text">
                               <p>{e.claim}</p>
                               <p className="evidence-meta">
-                                <code>{e.evidence_id}</code>
-                                <span>{method(e.attributes?.method)}</span>
-                                {e.source_ref && <span>{e.source_ref}</span>}
+                                <span>Lu par : {method(e.attributes?.method)}</span>
+                                {fileName(e.source_ref) && <span>Fichier : {fileName(e.source_ref)}</span>}
+                                <code className="evidence-id" title="Identifiant cité par la décision">
+                                  {e.evidence_id}
+                                </code>
                               </p>
                             </div>
                             <div className="confidence" aria-label={`Confiance ${percent(e.confidence)}`}>
@@ -512,6 +514,12 @@ function Detail({
   );
 }
 
+/** The attachment a piece of evidence was read from; none for the form or the contract. */
+function fileName(ref?: string): string | null {
+  if (!ref || ref.startsWith("claim:") || ref.startsWith("policy:")) return null;
+  return ref.split("#")[0];
+}
+
 function RiskBar({ score, small = false }: { score: number | null; small?: boolean }) {
   const known = typeof score === "number";
   const value = known ? Math.max(0, Math.min(1, score)) : 0;
@@ -519,14 +527,16 @@ function RiskBar({ score, small = false }: { score: number | null; small?: boole
   return (
     <span
       className={small ? "meter small" : "meter"}
+      title={small ? "Risque de fraude ; revue fraude à partir de 60 %" : undefined}
       role="img"
       aria-label={known ? `Score de fraude ${value.toFixed(2).replace(".", ",")} sur 1` : "Score de fraude non évalué"}
     >
+      {small && <span className="meter-label">Risque</span>}
       <span className="meter-track">
         <span className={`meter-fill ${level}`} style={{ width: `${value * 100}%` }} />
         <span className="meter-mark" style={{ left: `${FRAUD_THRESHOLD * 100}%` }} />
       </span>
-      {small && <span className="meter-text num">{known ? `${Math.round(value * 100)} %` : "-"}</span>}
+      {small && <span className="meter-text num">{known ? `${Math.round(value * 100)} %` : "Non évalué"}</span>}
     </span>
   );
 }

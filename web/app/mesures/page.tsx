@@ -127,25 +127,35 @@ export default async function Mesures({
                 name="Exactitude des décisions"
                 value={pct1(run.decision_accuracy)}
                 delta={base && points(run.decision_accuracy, base.decision_accuracy)}
+                hint="Part des dossiers où la décision proposée (couvert, non couvert, à déterminer) est la bonne."
               />
               <Tile
                 name="Exactitude du routage"
                 value={pct1(run.route_accuracy)}
                 delta={base && points(run.route_accuracy, base.route_accuracy)}
+                hint="Part des dossiers envoyés dans le bon circuit : automatique, revue humaine ou revue fraude."
               />
               <Tile
                 name="Décisions automatiques / erronées"
                 value={`${run.automatic_decisions} / ${run.wrong_automatic_decisions?.length ?? "-"}`}
                 hint="Une décision automatique erronée paie ou refuse sans humain à tort."
               />
-              <Tile name="Taux de revue humaine ou fraude" value={pct1(run.human_review_rate)} />
+              <Tile
+                name="Taux de revue humaine ou fraude"
+                value={pct1(run.human_review_rate)}
+                hint="Part des dossiers qu'un gestionnaire doit regarder avant toute décision."
+              />
               <Tile
                 name="Revue fraude : précision / rappel"
                 value={`${pct1(run.fraud.precision)} / ${pct1(run.fraud.recall)}`}
                 delta={base && points(run.fraud.recall, base.fraud.recall, "rappel ")}
-                hint={`F1 ${pct1(run.fraud.f1)}. VP ${run.fraud.tp}, FP ${run.fraud.fp}, FN ${run.fraud.fn}, VN ${run.fraud.tn}. Un score n'est jamais une preuve.`}
+                hint={`Précision : part des alertes fraude justifiées. Rappel : part des dossiers suspects repérés. Repérés : ${run.fraud.tp}, manqués : ${run.fraud.fn}, fausses alertes : ${run.fraud.fp}. Un score n'est jamais une preuve.`}
               />
-              <Tile name="Latence moyenne / p95" value={`${duration(run.latency_ms.mean)} / ${duration(run.latency_ms.p95)}`} />
+              <Tile
+                name="Temps par dossier : moyen / 95 %"
+                value={`${duration(run.latency_ms.mean)} / ${duration(run.latency_ms.p95)}`}
+                hint="Temps moyen de traitement, puis le temps sous lequel passent 95 % des dossiers."
+              />
             </dl>
             <p className="fine">
               Citations invalides : {pct1(run.invalid_citation_rate)} des décisions.
@@ -171,7 +181,7 @@ export default async function Mesures({
                   <th scope="col" className="n">Automatiques / erronées</th>
                   <th scope="col" className="n">Taux de revue</th>
                   <th scope="col" className="n">Fraude précision / rappel</th>
-                  <th scope="col" className="n">Latence moyenne / p95</th>
+                  <th scope="col" className="n">Temps moyen / 95 %</th>
                 </tr>
               </thead>
               <tbody>

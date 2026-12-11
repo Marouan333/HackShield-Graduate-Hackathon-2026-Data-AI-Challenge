@@ -542,8 +542,14 @@ p {
   bottom: -3px;
 }
 
+.meter-label {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
 .meter-text {
   min-width: 40px;
+  white-space: nowrap;
   color: var(--ink-3);
   font-size: 12px;
   text-align: right;
@@ -898,6 +904,13 @@ p {
   gap: 24px;
   align-items: center;
   padding: 14px 18px;
+}
+
+.evidence-text .evidence-id {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 11px;
+  opacity: 0.75;
 }
 
 .evidence + .evidence {

@@ -156,9 +156,14 @@
   Mesures: changes versus test v1 on holdout, confusion matrices as heatmaps, bars in the mode table. Copy, routes,
   tests and the review flow unchanged. Checked in the browser at 1440 px and 375 px (no horizontal overflow, no
   console errors); the blank-note error path was exercised without writing the review log.
+- Pushed the redesign to origin (1d3cd75).
+- Clarity pass: a claim with no fraud score shows "Non évalué" in the queue (it showed 0 %, which read as checked
+  and safe); the queue bar is labeled "Risque"; an amount not computed reads "Non calculé"; evidence details read
+  "Lu par" and "Fichier", the evidence id stays visible but muted; Mesures tiles carry plain-French captions instead
+  of VP/FP/FN/VN and p95.
 
 ## Next
-- Push the redesign commit to `origin` (ask the user first).
+- Push the clarity pass to `origin` (ask the user first).
 - Deliverables: PDF report (team table only in private/), 5 to 8 minute demo.
 - Fresh clone: run `npm --prefix web ci` before `node scripts/check.mjs`, or the web steps fail.
 - Do not re-score `test` or `holdout` after any change: both are held out and scored once.
