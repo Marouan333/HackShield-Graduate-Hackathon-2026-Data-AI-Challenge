@@ -140,6 +140,14 @@
   LLM the amount is right but a human confirms by design). 7 of 7 perturbations pass (changed date now goes to fraud
   review). Live Ollama tests pass (19 passed with VERICLAIM_LIVE_TESTS=1). Mesures page opens on holdout.
 
+- Pushed the accuracy pass to origin (a9782cd).
+- French pass: every evidence sentence in the EvidenceStore is French, like the organizers' sample
+  (`expected-evidence-store.json`); dates read dd/mm/yyyy in evidence and explanations (`vericlaim/fr.py`, shared
+  with the letters); coverage codes and incident types in French; `vericlaim run` prints French with the codes in
+  brackets and writes UTF-8. Tests written first and seen failing (French words, no ISO date, CLI summary). The
+  screens now carry accents (word list applied to visible strings only, every changed line reviewed by hand; three
+  wrong replacements on a CSS class, an object key and a test title were reverted).
+
 ## Next
 - Push the accuracy pass to `origin` (ask the user first).
 - Deliverables: PDF report (team table only in private/), 5 to 8 minute demo.

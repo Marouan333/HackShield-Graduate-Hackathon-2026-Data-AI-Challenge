@@ -56,14 +56,14 @@ type Review = {
 type Clauses = Record<string, { title: string; text: string }>;
 
 const VIEWS = [
-  { id: "a_traiter", text: "A traiter", routes: ["fraud_review", "human_review"] },
+  { id: "a_traiter", text: "À traiter", routes: ["fraud_review", "human_review"] },
   { id: "auto", text: "Automatiques", routes: ["automatic"] },
   { id: "tous", text: "Tous", routes: ["fraud_review", "human_review", "automatic"] },
 ];
 const TABS = ["synthese", "preuves", "contrat", "courrier", "historique"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_TEXT: Record<Tab, string> = {
-  synthese: "Synthese",
+  synthese: "Synthèse",
   preuves: "Preuves",
   contrat: "Contrat",
   courrier: "Courrier",
@@ -139,13 +139,13 @@ export default async function Page({
             <label className="sr-only" htmlFor="q">
               Rechercher un dossier
             </label>
-            <input id="q" name="q" type="search" defaultValue={q} placeholder="Rechercher un numero de dossier" />
+            <input id="q" name="q" type="search" defaultValue={q} placeholder="Rechercher un numéro de dossier" />
           </form>
         </div>
 
         {all.problems.length > 0 && (
           <p className="alert" role="alert">
-            {all.problems.length} fichier(s) de resultat ignore(s) car invalide(s) :{" "}
+            {all.problems.length} fichier(s) de résultat ignoré(s) car invalide(s) :{" "}
             {all.problems.map((p: { file: string; reason: string }) => `${p.file} (${p.reason})`).join(" ; ")}
           </p>
         )}
@@ -185,7 +185,7 @@ export default async function Page({
 
       {!detail ? (
         <main className="detail empty-detail">
-          <p>Choisissez un dossier dans la file pour voir sa decision et ses preuves.</p>
+          <p>Choisissez un dossier dans la file pour voir sa décision et ses preuves.</p>
         </main>
       ) : (
         <Detail
@@ -252,19 +252,19 @@ function Detail({
           <p className="subline">
             {policy && <span>Contrat {policy}</span>}
             {typeof incident === "string" && <span>Sinistre du {incident.split("-").reverse().join("/")}</span>}
-            <span>{cited.length} preuves citees</span>
+            <span>{cited.length} preuves citées</span>
           </p>
         </header>
 
         <div className={`next next-${next.kind}`}>
           <div>
-            <p className="next-label">Action recommandee</p>
+            <p className="next-label">Action recommandée</p>
             <p className="next-text">{next.text}</p>
           </div>
           <div className="next-actions">
             {reviewable && (
               <Link className="button" href={href(state, "decision")}>
-                Prendre la decision
+                Prendre la décision
               </Link>
             )}
             <Link className="button ghost" href={href({ ...state, onglet: "courrier" })}>
@@ -292,11 +292,11 @@ function Detail({
             <>
               <dl className="facts">
                 <div>
-                  <dt>Decision proposee</dt>
+                  <dt>Décision proposée</dt>
                   <dd className={`outcome ${d.decision}`}>{label(DECISION, d.decision)}</dd>
                 </div>
                 <div>
-                  <dt>Montant eligible</dt>
+                  <dt>Montant éligible</dt>
                   <dd className="num">{euros(d.eligible_amount_eur)}</dd>
                 </div>
                 <div>
@@ -304,7 +304,7 @@ function Detail({
                   <dd className="num">{d.decision === "undetermined" ? "Sans objet" : percent(d.confidence)}</dd>
                 </div>
                 <div>
-                  <dt>Etat</dt>
+                  <dt>État</dt>
                   <dd>{d.error_state ? label(ERROR_STATE, d.error_state) : "Aucune anomalie"}</dd>
                 </div>
               </dl>
@@ -312,13 +312,13 @@ function Detail({
               <p className="prose">{d.explanation}</p>
               {(d.fraud_signals.length > 0 || issues.length > 0) && (
                 <div className="checks">
-                  <h3>Points a verifier</h3>
+                  <h3>Points à vérifier</h3>
                   <ul>
                     {issues.map((issue) => (
                       <li key={issue}>{issue}</li>
                     ))}
                   </ul>
-                  <p className="fine">Ces points justifient une verification. Ils ne prouvent pas une fraude (clause C-04).</p>
+                  <p className="fine">Ces points justifient une vérification. Ils ne prouvent pas une fraude (clause C-04).</p>
                 </div>
               )}
             </>
@@ -328,7 +328,7 @@ function Detail({
             <>
               {evidenceUnreadable && <p className="alert">Le fichier de preuves de ce dossier est illisible.</p>}
               {cited.length === 0 ? (
-                <p className="empty">Cette decision ne cite aucune preuve.</p>
+                <p className="empty">Cette décision ne cite aucune preuve.</p>
               ) : (
                 <table className="table">
                   <thead>
@@ -359,13 +359,13 @@ function Detail({
                   </tbody>
                 </table>
               )}
-              <p className="fine">Une confiance inferieure a 70 %, en rouge, empeche toute decision automatique.</p>
+              <p className="fine">Une confiance inférieure à 70 %, en rouge, empêche toute décision automatique.</p>
             </>
           )}
 
           {state.onglet === "contrat" &&
             (clauseIds.length === 0 ? (
-              <p className="empty">Cette decision ne cite aucune clause.</p>
+              <p className="empty">Cette décision ne cite aucune clause.</p>
             ) : (
               <div className="clauses">
                 {clauseIds.map((id) => (
@@ -383,13 +383,13 @@ function Detail({
             (letter ? (
               <div className="letter">{letter}</div>
             ) : (
-              <p className="empty">Aucun projet de courrier pour ce dossier. Relancez la chaine pour le produire.</p>
+              <p className="empty">Aucun projet de courrier pour ce dossier. Relancez la chaîne pour le produire.</p>
             ))}
 
           {state.onglet === "historique" &&
             (reviews.length === 0 ? (
               <p className="empty">
-                {reviewable ? "Aucune revue pour ce dossier pour l'instant." : "Dossier decide automatiquement, sans revue."}
+                {reviewable ? "Aucune revue pour ce dossier pour l'instant." : "Dossier décidé automatiquement, sans revue."}
               </p>
             ) : (
               <ol className="history">
@@ -412,11 +412,11 @@ function Detail({
         </div>
       </main>
 
-      <aside className="side" aria-label="Risque et decision">
+      <aside className="side" aria-label="Risque et décision">
         <section className="panel">
           <h3>Risque de fraude</h3>
           {d.fraud_risk === "unknown" ? (
-            <p className="risk-value muted">Non evalue</p>
+            <p className="risk-value muted">Non évalué</p>
           ) : (
             <p className="risk-value num">
               {typeof d.fraud_score === "number" ? d.fraud_score.toFixed(2).replace(".", ",") : "-"}
@@ -424,7 +424,7 @@ function Detail({
             </p>
           )}
           <RiskBar score={d.fraud_risk === "unknown" ? null : d.fraud_score} />
-          <p className="fine">Repere : revue fraude a partir de 0,60.</p>
+          <p className="fine">Repère : revue fraude à partir de 0,60.</p>
           {d.fraud_signals.length > 0 ? (
             <ul className="signals">
               {d.fraud_signals.map((s) => (
@@ -433,23 +433,23 @@ function Detail({
             </ul>
           ) : (
             <p className="fine">
-              {d.fraud_risk === "unknown" ? "Pas de score : les pieces ne suffisent pas a le calculer." : "Aucun signal."}
+              {d.fraud_risk === "unknown" ? "Pas de score : les pièces ne suffisent pas à le calculer." : "Aucun signal."}
             </p>
           )}
           <p className="fine">Un score oriente le dossier. Il ne prouve rien (clause C-04).</p>
         </section>
 
         <section className="panel" id="decision">
-          <h3>Decision du relecteur</h3>
+          <h3>Décision du relecteur</h3>
           {!reviewable ? (
             <p className="fine">
-              Dossier decide automatiquement. Seuls les dossiers en revue humaine ou en revue fraude se decident ici.
+              Dossier décidé automatiquement. Seuls les dossiers en revue humaine ou en revue fraude se décident ici.
             </p>
           ) : (
             <form action={submitReview} className="decide">
               {notice.saved && (
                 <p className="saved" role="status">
-                  Decision enregistree dans le journal.
+                  Décision enregistrée dans le journal.
                 </p>
               )}
               {notice.error && (
@@ -460,7 +460,7 @@ function Detail({
               <input type="hidden" name="claim_id" value={d.claim_id} />
               <input type="hidden" name="vue" value={state.vue} />
               <fieldset>
-                <legend>Votre decision</legend>
+                <legend>Votre décision</legend>
                 {ACTIONS.map((a: string) => (
                   <label key={a} className="choice">
                     <input type="radio" name="action" value={a} required />
@@ -470,12 +470,12 @@ function Detail({
               </fieldset>
               <label className="field">
                 <span>Note (obligatoire)</span>
-                <textarea name="note" required maxLength={MAX_NOTE} rows={4} placeholder="Ce que vous avez verifie et pourquoi." />
+                <textarea name="note" required maxLength={MAX_NOTE} rows={4} placeholder="Ce que vous avez vérifié et pourquoi." />
               </label>
               <button type="submit" className="button">
-                Enregistrer la decision
+                Enregistrer la décision
               </button>
-              <p className="fine">Ajoutee au journal de revue. La proposition de la machine reste inchangee.</p>
+              <p className="fine">Ajoutée au journal de revue. La proposition de la machine reste inchangée.</p>
             </form>
           )}
         </section>
@@ -492,7 +492,7 @@ function RiskBar({ score, small = false }: { score: number | null; small?: boole
     <span
       className={small ? "meter small" : "meter"}
       role="img"
-      aria-label={known ? `Score de fraude ${value.toFixed(2).replace(".", ",")} sur 1` : "Score de fraude non evalue"}
+      aria-label={known ? `Score de fraude ${value.toFixed(2).replace(".", ",")} sur 1` : "Score de fraude non évalué"}
     >
       <span className="meter-track">
         <span className={`meter-fill ${level}`} style={{ width: `${value * 100}%` }} />

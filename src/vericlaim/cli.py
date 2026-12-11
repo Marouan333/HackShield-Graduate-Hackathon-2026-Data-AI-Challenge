@@ -6,6 +6,18 @@ from pathlib import Path
 
 from vericlaim.pipeline import run_claims
 
+DECISION = {
+    "covered": "couvert",
+    "not_covered": "non couvert",
+    "undetermined": "indéterminé",
+}
+ROUTE = {
+    "automatic": "automatique",
+    "human_review": "revue humaine",
+    "fraud_review": "revue fraude",
+}
+RISK = {"low": "faible", "medium": "moyen", "high": "élevé", "unknown": "inconnu"}
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
@@ -35,12 +47,16 @@ def main(argv: list[str] | None = None) -> int:
         help="Read estimates the rules cannot parse with the local text model (Ollama).",
     )
     args = parser.parse_args(argv)
+    # French accents: write UTF-8 even where Windows would pick an old code page.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
 
     for d in run_claims(args.claims, args.out, vision=args.vision, llm=args.llm):
         print(
-            f"{d.claim_id}: {d.decision} / {d.route} / risk {d.fraud_risk} / cites {', '.join(d.citations) or '-'}"
+            f"{d.claim_id} : {DECISION[d.decision]} [{d.decision}] | {ROUTE[d.route]} [{d.route}]"
+            f" | risque {RISK[d.fraud_risk]} | cite : {', '.join(d.citations) or '-'}"
         )
-    print(f"Results written to {args.out}")
+    print(f"Résultats écrits dans {args.out}")
     return 0
 
 

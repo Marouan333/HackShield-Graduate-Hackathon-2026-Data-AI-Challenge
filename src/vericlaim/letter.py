@@ -5,6 +5,7 @@ is never written, and a cited value missing from the store is left out rather th
 A claim under review gets a neutral letter: no signal, score or suspicion is ever mentioned.
 """
 
+from vericlaim.fr import french_date
 from vericlaim.models import Decision, EvidenceStore
 
 UNREADABLE_STATES = {"invalid_input", "low_quality", "extraction_failed"}
@@ -24,12 +25,6 @@ def euros(amount: float) -> str:
     """1550 -> '1 550,00 EUR'."""
     whole, cents = f"{amount:,.2f}".split(".")
     return f"{whole.replace(',', ' ')},{cents} EUR"
-
-
-def french_date(iso: str) -> str:
-    """'2026-11-17' -> '17/11/2026'; anything else is returned as it is."""
-    parts = iso.split("-")
-    return "/".join(reversed(parts)) if len(parts) == 3 else iso
 
 
 def _cited(decision: Decision, store: EvidenceStore) -> dict:

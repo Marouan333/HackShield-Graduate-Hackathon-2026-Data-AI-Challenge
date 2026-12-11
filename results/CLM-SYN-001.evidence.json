@@ -6,7 +6,7 @@
       "evidence_id": "ev-form-incident-date",
       "source_type": "form",
       "source_ref": "claim:CLM-SYN-001",
-      "claim": "Incident declared on 2026-11-17.",
+      "claim": "Sinistre déclaré le 17/11/2026.",
       "confidence": 1.0,
       "attributes": {
         "field": "incident_date",
@@ -17,7 +17,7 @@
       "evidence_id": "ev-form-incident-type",
       "source_type": "form",
       "source_ref": "claim:CLM-SYN-001",
-      "claim": "Incident type declared as collision.",
+      "claim": "Type de sinistre déclaré : collision.",
       "confidence": 1.0,
       "attributes": {
         "field": "incident_type",
@@ -28,7 +28,7 @@
       "evidence_id": "ev-form-description",
       "source_type": "form",
       "source_ref": "claim:CLM-SYN-001",
-      "claim": "Declared description: Lateral impact while parking.",
+      "claim": "Description du sinistre déclarée par l'assuré : « Lateral impact while parking. »",
       "confidence": 1.0,
       "attributes": {
         "field": "description",
@@ -39,7 +39,7 @@
       "evidence_id": "ev-form-amount",
       "source_type": "form",
       "source_ref": "claim:CLM-SYN-001",
-      "claim": "Declared estimated amount 1850 EUR.",
+      "claim": "Le montant estimé déclaré par l'assuré est de 1850 EUR.",
       "confidence": 1.0,
       "attributes": {
         "field": "estimated_amount_eur",
@@ -50,7 +50,7 @@
       "evidence_id": "ev-policy-terms",
       "source_type": "contract",
       "source_ref": "policy:POL-SYN-AUTO-001",
-      "claim": "Policy POL-SYN-AUTO-001 (auto-premium) runs from 2026-01-01 to 2026-12-31, covers collision_damage, theft, glass, deductible 300 EUR.",
+      "claim": "Le contrat POL-SYN-AUTO-001 (auto-premium) est valable du 01/01/2026 au 31/12/2026, garanties : dommages de collision, vol, bris de glace ; franchise de 300 EUR.",
       "confidence": 1.0,
       "attributes": {
         "effective_from": "2026-01-01",
@@ -67,7 +67,7 @@
       "evidence_id": "ev-image-damage-left-side",
       "source_type": "image",
       "source_ref": "damage-left-side.svg",
-      "claim": "Image damage-left-side.svg shows visible damage on portiere avant gauche.",
+      "claim": "L'image damage-left-side.svg montre un dommage visible sur la zone « portiere avant gauche ».",
       "confidence": 0.8,
       "attributes": {
         "damage_visible": true,
@@ -80,7 +80,7 @@
       "evidence_id": "ev-pdf-estimate-amount",
       "source_type": "pdf",
       "source_ref": "repair-estimate.txt#Montant total TTC",
-      "claim": "The repair estimate total is 1850 EUR.",
+      "claim": "Le devis de réparation indique un total de 1850 EUR.",
       "confidence": 0.99,
       "attributes": {
         "field": "estimate_amount_eur",
@@ -91,7 +91,7 @@
       "evidence_id": "ev-pdf-estimate-date",
       "source_type": "pdf",
       "source_ref": "repair-estimate.txt#Date du devis",
-      "claim": "The repair estimate is dated 2026-11-18.",
+      "claim": "Le devis de réparation est daté du 18/11/2026.",
       "confidence": 0.99,
       "attributes": {
         "field": "estimate_date",
@@ -102,7 +102,7 @@
       "evidence_id": "ev-pdf-estimate-zone",
       "source_type": "pdf",
       "source_ref": "repair-estimate.txt#Zone",
-      "claim": "The repair estimate covers: aile avant gauche et portiere avant gauche.",
+      "claim": "Le devis de réparation porte sur : « aile avant gauche et portiere avant gauche ».",
       "confidence": 0.95,
       "attributes": {
         "field": "estimate_zone",

@@ -21,7 +21,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
-from vericlaim import extract
+from vericlaim import extract, fr
 from vericlaim.models import Evidence
 
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
@@ -165,21 +165,21 @@ def from_estimate(
             answer.amount_eur,
             lambda v: grounded_amount(v, text),
             "estimate_amount_eur",
-            "The repair estimate total is {:g} EUR (read by a language model).",
+            "Le devis de réparation indique un total de {:g} EUR (lu par un modèle de langage).",
         ),
         (
             "ev-pdf-estimate-date",
             answer.date,
             lambda v: grounded_date(v, text),
             "estimate_date",
-            "The repair estimate is dated {} (read by a language model).",
+            "Le devis de réparation est daté du {} (lu par un modèle de langage).",
         ),
         (
             "ev-pdf-estimate-zone",
             answer.zone,
             lambda v: grounded_zone(v, text),
             "estimate_zone",
-            "The repair estimate covers: {} (read by a language model).",
+            "Le devis de réparation porte sur : « {} » (lu par un modèle de langage).",
         ),
     ]
     for evidence_id, value, is_grounded, field, sentence in candidates:
@@ -190,7 +190,9 @@ def from_estimate(
                 evidence_id=evidence_id,
                 source_type="pdf",
                 source_ref=f"{ref}#llm",
-                claim=sentence.format(value),
+                claim=sentence.format(
+                    fr.french_date(value) if field == "estimate_date" else value
+                ),
                 confidence=LLM_CONFIDENCE,
                 attributes={"field": field, "value": value, "method": method},
             )

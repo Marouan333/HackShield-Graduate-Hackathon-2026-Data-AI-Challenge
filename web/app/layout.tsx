@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "VeriClaim - Revue des dossiers",
-  description: "Revue des decisions proposees sur les dossiers de sinistre automobile.",
+  description: "Revue des décisions proposées sur les dossiers de sinistre automobile.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

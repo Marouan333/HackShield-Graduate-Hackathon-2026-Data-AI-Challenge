@@ -46,7 +46,7 @@ def test_vision_disagreeing_with_the_caption_makes_the_image_uncertain():
     )
     assert ev.attributes["damage_visible"] is None
     assert ev.confidence <= 0.4
-    assert "disagree" in ev.claim
+    assert "en désaccord" in ev.claim
 
 
 def test_an_unavailable_model_falls_back_to_the_caption():
@@ -101,7 +101,7 @@ def test_live_model_sees_the_red_damage_zone():
 def test_agreement_with_the_caption_lifts_a_low_model_confidence():
     [ev] = vision.from_image(LEFT, "damage-left-side.svg", ask=answer(True, None, 0.5))
     assert ev.confidence == 0.8
-    assert "agreement" in ev.claim
+    assert "concorde avec la légende" in ev.claim
 
 
 def test_without_a_caption_the_model_confidence_stands(tmp_path):

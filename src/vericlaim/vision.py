@@ -148,17 +148,19 @@ def from_image(
         "caption_damage_visible": caption_damage if has_caption else None,
         "method": f"vision:{VISION_MODEL}",
     }
-    seen = "visible damage" if result.damage_visible else "no visible damage"
-    claim = f"The vision model sees {seen} in image {ref}"
+    seen = (
+        "voit un dommage visible" if result.damage_visible else "ne voit pas de dommage"
+    )
+    claim = f"Le modèle de vision {seen} sur l'image {ref}"
     # The model's own confidence is poorly calibrated (it often says 0.5 when it is right).
     # Two independent readings that agree are stronger evidence than either alone.
     confidence = min(result.confidence, 0.9)
     if has_caption and caption_damage == result.damage_visible:
         confidence = min(max(confidence, caption_ev.confidence), 0.9)
-        claim += ", in agreement with the image caption"
+        claim += ", ce qui concorde avec la légende de l'image"
     if has_caption and caption_damage != result.damage_visible:
         attributes["damage_visible"] = None
-        claim += ", but the image caption says the opposite: the two readings disagree"
+        claim += ", mais la légende de l'image dit le contraire : les deux lectures sont en désaccord"
         confidence = min(confidence, 0.4)
     return [
         Evidence(

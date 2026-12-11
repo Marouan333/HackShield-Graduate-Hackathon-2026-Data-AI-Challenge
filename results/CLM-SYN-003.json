@@ -20,6 +20,6 @@
   ],
   "confidence": 0.0,
   "needs_human_review": true,
-  "explanation": "Le sinistre se situe dans la période de validité du contrat (clause C-01), mais le dossier contient des contradictions à vérifier avant tout paiement : Le montant déclaré de 9800 EUR vaut 5,3 fois le devis de réparation de 1850 EUR. Le devis de réparation est daté du 2026-11-18, avant la date du sinistre déclarée (2026-11-25). Ces signaux orientent le dossier vers une revue fraude ; ils ne sont pas une preuve de fraude (clause C-04). Aucun montant n'est proposé tant qu'un gestionnaire ne les a pas vérifiés.",
+  "explanation": "Le sinistre se situe dans la période de validité du contrat (clause C-01), mais le dossier contient des contradictions à vérifier avant tout paiement : le montant déclaré de 9800 EUR vaut 5,3 fois le devis de réparation de 1850 EUR. Le devis de réparation est daté du 18/11/2026, avant la date du sinistre déclarée (25/11/2026). Ces signaux orientent le dossier vers une revue fraude ; ils ne sont pas une preuve de fraude (clause C-04). Aucun montant n'est proposé tant qu'un gestionnaire ne les a pas vérifiés.",
   "error_state": "needs_human_review"
 }

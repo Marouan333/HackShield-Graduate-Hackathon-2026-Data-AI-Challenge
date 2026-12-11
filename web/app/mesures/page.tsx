@@ -66,13 +66,13 @@ export default async function Mesures({
         <h1>Mesures</h1>
         {problems.length > 0 && (
           <div className="alert" role="alert">
-            Mesures ignorees car incompletes :{" "}
+            Mesures ignorées car incomplètes :{" "}
             {problems.map((p: { run: string; reason: string }) => `${p.run} (${p.reason})`).join(" ; ")}
           </div>
         )}
 
         <div className="pickers">
-          <div className="segments" role="group" aria-label="Jeu de donnees">
+          <div className="segments" role="group" aria-label="Jeu de données">
             {SPLITS.map((s: string) => (
               <Link
                 key={s}
@@ -96,7 +96,7 @@ export default async function Mesures({
                   {label(MODE, m.id)}
                 </Link>
               ) : (
-                <span key={m.id} className="segment disabled" title="Mode non mesure sur ce jeu">
+                <span key={m.id} className="segment disabled" title="Mode non mesuré sur ce jeu">
                   {label(MODE, m.id)}
                 </span>
               ),
@@ -106,30 +106,30 @@ export default async function Mesures({
 
         <p className="banner">
           {pick.split === "holdout"
-            ? "Jeu holdout : 30 dossiers generes avec une graine jamais utilisee, apres la derniere correction des regles, et mesures une seule fois. C'est le chiffre qui fait foi pour le code actuel."
+            ? "Jeu holdout : 30 dossiers générés avec une graine jamais utilisée, après la dernière correction des règles, et mesurés une seule fois. C'est le chiffre qui fait foi pour le code actuel."
             : pick.split === "test"
-              ? "Jeu test v1 : 30 dossiers mesures une seule fois a la fin de la couche 2, avec les regles de l'epoque. Garde tel quel pour l'historique : il n'a pas ete re-mesure apres la correction des poids de fraude et des synonymes de zone."
-              : "Jeu dev : 30 dossiers utilises pour regler les seuils et les regles. Ses chiffres sont donc optimistes ; le jeu holdout fait foi."}
+              ? "Jeu test v1 : 30 dossiers mesurés une seule fois à la fin de la couche 2, avec les règles de l'époque. Gardé tel quel pour l'historique : il n'a pas été re-mesuré après la correction des poids de fraude et des synonymes de zone."
+              : "Jeu dev : 30 dossiers utilisés pour régler les seuils et les règles. Ses chiffres sont donc optimistes ; le jeu holdout fait foi."}
         </p>
 
         {!run ? (
-          <p className="empty">Ce mode n&apos;a pas ete mesure sur ce jeu. Lancez eval/evaluate.py.</p>
+          <p className="empty">Ce mode n&apos;a pas été mesuré sur ce jeu. Lancez eval/evaluate.py.</p>
         ) : (
           <>
             <h2>
-              Jeu {label(SPLIT, pick.split)}, mode {label(MODE, pick.mode)} : {run.claims} dossiers etiquetes
+              Jeu {label(SPLIT, pick.split)}, mode {label(MODE, pick.mode)} : {run.claims} dossiers étiquetés
             </h2>
             <dl className="tiles">
-              <Tile name="Exactitude des decisions" value={pct1(run.decision_accuracy)} />
+              <Tile name="Exactitude des décisions" value={pct1(run.decision_accuracy)} />
               <Tile name="Exactitude du routage" value={pct1(run.route_accuracy)} />
               <Tile
-                name="Decisions automatiques / erronees"
+                name="Décisions automatiques / erronées"
                 value={`${run.automatic_decisions} / ${run.wrong_automatic_decisions?.length ?? "-"}`}
-                hint="Une decision automatique erronee paie ou refuse sans humain a tort."
+                hint="Une décision automatique erronée paie ou refuse sans humain à tort."
               />
               <Tile name="Taux de revue humaine ou fraude" value={pct1(run.human_review_rate)} />
               <Tile
-                name="Revue fraude : precision / rappel"
+                name="Revue fraude : précision / rappel"
                 value={`${pct1(run.fraud.precision)} / ${pct1(run.fraud.recall)}`}
                 hint={`F1 ${pct1(run.fraud.f1)}. VP ${run.fraud.tp}, FP ${run.fraud.fp}, FN ${run.fraud.fn}, VN ${run.fraud.tn}. Un score n'est jamais une preuve.`}
               />
@@ -138,7 +138,7 @@ export default async function Mesures({
             <p className="fine">Citations invalides : {pct1(run.invalid_citation_rate)} des decisions.</p>
 
             <div className="matrices">
-              <Matrix title="Decision attendue et decision obtenue" data={run.decision_confusion} names={DECISION} />
+              <Matrix title="Décision attendue et décision obtenue" data={run.decision_confusion} names={DECISION} />
               <Matrix title="Routage attendu et routage obtenu" data={run.route_confusion} names={ROUTE} />
             </div>
           </>
@@ -146,16 +146,16 @@ export default async function Mesures({
 
         {rows.length > 0 && (
           <section>
-            <h3>Les modes compares sur le jeu {label(SPLIT, pick.split)}</h3>
+            <h3>Les modes comparés sur le jeu {label(SPLIT, pick.split)}</h3>
             <table>
               <thead>
                 <tr>
                   <th scope="col">Mode</th>
-                  <th scope="col" className="n">Decisions</th>
+                  <th scope="col" className="n">Décisions</th>
                   <th scope="col" className="n">Routage</th>
-                  <th scope="col" className="n">Automatiques / erronees</th>
+                  <th scope="col" className="n">Automatiques / erronées</th>
                   <th scope="col" className="n">Taux de revue</th>
-                  <th scope="col" className="n">Fraude precision / rappel</th>
+                  <th scope="col" className="n">Fraude précision / rappel</th>
                   <th scope="col" className="n">Latence moyenne / p95</th>
                 </tr>
               </thead>
@@ -184,7 +184,7 @@ export default async function Mesures({
 
         {run && (
           <section>
-            <h3>Dossiers mal decides ou mal routes ({run.misses?.length ?? 0})</h3>
+            <h3>Dossiers mal décidés ou mal routés ({run.misses?.length ?? 0})</h3>
             {!run.misses?.length ? (
               <p className="empty">Aucun.</p>
             ) : (
@@ -192,7 +192,7 @@ export default async function Mesures({
                 <thead>
                   <tr>
                     <th scope="col">Dossier</th>
-                    <th scope="col">Scenario</th>
+                    <th scope="col">Scénario</th>
                     <th scope="col">Attendu</th>
                     <th scope="col">Obtenu</th>
                     <th scope="col">Signaux</th>
@@ -218,10 +218,10 @@ export default async function Mesures({
 
         <section>
           <h3>
-            Perturbations : {perturbations.passed} sur {items.length} reussies
+            Perturbations : {perturbations.passed} sur {items.length} réussies
           </h3>
           {perturbations.problems.length > 0 && (
-            <p className="alert">{perturbations.problems.length} entree(s) de perturbation illisible(s).</p>
+            <p className="alert">{perturbations.problems.length} entrée(s) de perturbation illisible(s).</p>
           )}
           <table>
             <thead>
@@ -229,7 +229,7 @@ export default async function Mesures({
                 <th scope="col">Changement</th>
                 <th scope="col">Attendu</th>
                 <th scope="col">Obtenu</th>
-                <th scope="col">Resultat</th>
+                <th scope="col">Résultat</th>
               </tr>
             </thead>
             <tbody>
@@ -245,7 +245,7 @@ export default async function Mesures({
                       ? "Plantage"
                       : `${label(DECISION, p.decision)} / ${label(ROUTE, p.route)}${p.error_state ? ` (${p.error_state})` : ""}`}
                   </td>
-                  <td className={p.passed ? "pass" : "fail"}>{p.passed ? "Reussi" : "Echec"}</td>
+                  <td className={p.passed ? "pass" : "fail"}>{p.passed ? "Réussi" : "Échec"}</td>
                 </tr>
               ))}
             </tbody>

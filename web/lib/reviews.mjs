@@ -11,10 +11,10 @@ export const LOG_FILE = "review-log.jsonl";
 export const MAX_NOTE = 2000;
 export const ERRORS = {
   not_found: "Dossier introuvable.",
-  automatic: "Ce dossier a ete decide en automatique : aucune action de revue n'est possible.",
+  automatic: "Ce dossier a été décidé en automatique : aucune action de revue n'est possible.",
   action: "Action inconnue.",
   note_empty: "La note est obligatoire.",
-  note_long: `La note depasse ${MAX_NOTE} caracteres.`,
+  note_long: `La note dépasse ${MAX_NOTE} caractères.`,
 };
 
 /** @param {keyof typeof ERRORS} code */

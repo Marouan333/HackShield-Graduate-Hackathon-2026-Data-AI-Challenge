@@ -156,3 +156,45 @@ def test_every_explanation_is_written_in_french(dataset, tmp_path):
         words = set(re.findall(r"[a-zà-ÿ]+", decision.explanation.lower()))
         assert not words & english, (decision.claim_id, words & english)
         assert words & french, decision.claim_id
+
+
+ENGLISH = {
+    "the",
+    "is",
+    "and",
+    "was",
+    "of",
+    "no",
+    "within",
+    "must",
+    "shows",
+    "declared",
+    "covers",
+    "runs",
+}
+FRENCH = {"le", "la", "les", "du", "des", "est", "un", "une", "de"}
+
+
+def test_evidence_text_is_french_and_dates_read_day_month_year(dataset, tmp_path):
+    out = tmp_path / "results"
+    decisions = run_claims(dataset, out)
+    iso = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+    for decision in decisions:
+        assert not iso.search(decision.explanation), decision.explanation
+        store = json.loads(
+            (out / f"{decision.claim_id}.evidence.json").read_text(encoding="utf-8")
+        )
+        for evidence in store["evidences"]:
+            text = evidence["claim"]
+            words = set(re.findall(r"[a-zà-ÿ]+", text.lower()))
+            assert not words & ENGLISH, (evidence["evidence_id"], text)
+            assert words & FRENCH, (evidence["evidence_id"], text)
+            assert not iso.search(text), (evidence["evidence_id"], text)
+
+
+def test_cli_summary_is_french_and_keeps_the_codes(dataset, tmp_path, capsys):
+    assert main(["run", str(dataset), "--out", str(tmp_path / "out")]) == 0
+    printed = capsys.readouterr().out
+    assert "CLM-SYN-001 : couvert [covered] | automatique [automatic] | risque faible" in printed
+    assert "CLM-SYN-003 : indéterminé [undetermined] | revue fraude [fraud_review]" in printed
+    assert "Résultats écrits dans" in printed

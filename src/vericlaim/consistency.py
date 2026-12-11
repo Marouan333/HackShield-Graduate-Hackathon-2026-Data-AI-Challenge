@@ -8,6 +8,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+from vericlaim.fr import french_date
 from vericlaim.models import Consistency, Evidence
 
 AMOUNT_RATIO_FLAG = 1.5  # declared amount above 1.5 times the estimate
@@ -86,8 +87,8 @@ def find(evidences: list[Evidence]) -> list[Contradiction]:
         found.append(
             Contradiction(
                 "estimate_dated_before_incident",
-                f"Le devis de réparation est daté du {estimate_date}, avant la date du sinistre "
-                f"déclarée ({incident}).",
+                f"Le devis de réparation est daté du {french_date(estimate_date)}, avant la date "
+                f"du sinistre déclarée ({french_date(incident)}).",
                 ("ev-form-incident-date", "ev-pdf-estimate-date"),
             )
         )

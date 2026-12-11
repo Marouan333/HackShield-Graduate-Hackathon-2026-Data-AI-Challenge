@@ -4,6 +4,7 @@ import html
 import re
 from pathlib import Path
 
+from vericlaim import fr
 from vericlaim.models import Claim, Evidence, Policy
 
 
@@ -15,7 +16,7 @@ def from_form(claim: Claim) -> list[Evidence]:
             evidence_id="ev-form-incident-date",
             source_type="form",
             source_ref=ref,
-            claim=f"Incident declared on {incident.date}.",
+            claim=f"Sinistre déclaré le {fr.french_date(incident.date)}.",
             confidence=1.0,
             attributes={"field": "incident_date", "value": incident.date},
         ),
@@ -23,7 +24,7 @@ def from_form(claim: Claim) -> list[Evidence]:
             evidence_id="ev-form-incident-type",
             source_type="form",
             source_ref=ref,
-            claim=f"Incident type declared as {incident.type}.",
+            claim=f"Type de sinistre déclaré : {fr.incident_type(incident.type)}.",
             confidence=1.0,
             attributes={"field": "incident_type", "value": incident.type},
         ),
@@ -31,7 +32,7 @@ def from_form(claim: Claim) -> list[Evidence]:
             evidence_id="ev-form-description",
             source_type="form",
             source_ref=ref,
-            claim=f"Declared description: {incident.description}",
+            claim=f"Description du sinistre déclarée par l'assuré : « {incident.description} »",
             confidence=1.0,
             attributes={"field": "description", "value": incident.description},
         ),
@@ -39,7 +40,7 @@ def from_form(claim: Claim) -> list[Evidence]:
             evidence_id="ev-form-amount",
             source_type="form",
             source_ref=ref,
-            claim=f"Declared estimated amount {claim.estimated_amount_eur:g} EUR.",
+            claim=f"Le montant estimé déclaré par l'assuré est de {claim.estimated_amount_eur:g} EUR.",
             confidence=1.0,
             attributes={
                 "field": "estimated_amount_eur",
@@ -56,8 +57,9 @@ def from_policy(policy: Policy) -> list[Evidence]:
             source_type="contract",
             source_ref=f"policy:{policy.policy_id}",
             claim=(
-                f"Policy {policy.policy_id} ({policy.product}) runs from {policy.effective_from} to "
-                f"{policy.effective_to}, covers {', '.join(policy.coverage)}, deductible {policy.deductible_eur:g} EUR."
+                f"Le contrat {policy.policy_id} ({policy.product}) est valable du "
+                f"{fr.french_date(policy.effective_from)} au {fr.french_date(policy.effective_to)}, "
+                f"garanties : {fr.coverage(policy.coverage)} ; franchise de {policy.deductible_eur:g} EUR."
             ),
             confidence=1.0,
             attributes={
@@ -104,7 +106,7 @@ def from_estimate(path: Path, ref: str) -> list[Evidence]:
                 evidence_id="ev-pdf-estimate-amount",
                 source_type="pdf",
                 source_ref=f"{ref}#Montant total TTC",
-                claim=f"The repair estimate total is {amount:g} EUR.",
+                claim=f"Le devis de réparation indique un total de {amount:g} EUR.",
                 confidence=0.99,
                 attributes={"field": "estimate_amount_eur", "value": amount},
             )
@@ -115,7 +117,7 @@ def from_estimate(path: Path, ref: str) -> list[Evidence]:
                 evidence_id="ev-pdf-estimate-date",
                 source_type="pdf",
                 source_ref=f"{ref}#Date du devis",
-                claim=f"The repair estimate is dated {found['date']}.",
+                claim=f"Le devis de réparation est daté du {fr.french_date(found['date'])}.",
                 confidence=0.99,
                 attributes={"field": "estimate_date", "value": found["date"]},
             )
@@ -126,7 +128,7 @@ def from_estimate(path: Path, ref: str) -> list[Evidence]:
                 evidence_id="ev-pdf-estimate-zone",
                 source_type="pdf",
                 source_ref=f"{ref}#Zone",
-                claim=f"The repair estimate covers: {found['zone']}.",
+                claim=f"Le devis de réparation porte sur : « {found['zone']} ».",
                 confidence=0.95,
                 attributes={"field": "estimate_zone", "value": found["zone"]},
             )
@@ -159,16 +161,20 @@ def from_image(path: Path, ref: str) -> list[Evidence]:
     zone = zone_match.group(1) if zone_match and damage_visible else None
     stem = re.sub(r"[^a-z0-9]+", "-", Path(ref).stem.lower()).strip("-")
     seen = (
-        f"visible damage on {zone}"
+        f"montre un dommage visible sur la zone « {zone} »"
         if zone
-        else ("visible damage" if damage_visible else "no notable damage")
+        else (
+            "montre un dommage visible"
+            if damage_visible
+            else "ne montre pas de dommage notable"
+        )
     )
     return [
         Evidence(
             evidence_id=f"ev-image-{stem}",
             source_type="image",
             source_ref=ref,
-            claim=f"Image {ref} shows {seen}.",
+            claim=f"L'image {ref} {seen}.",
             confidence=0.8 if caption else 0.3,
             attributes={
                 "damage_visible": damage_visible,

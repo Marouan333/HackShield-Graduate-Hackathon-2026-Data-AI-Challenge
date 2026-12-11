@@ -4,6 +4,7 @@ It receives no file path and no raw document. Every rule below is plain code, an
 conclusion cites the evidence ids and contract clauses it rests on.
 """
 
+from vericlaim.fr import french_date
 from vericlaim.fraud import SIGNAL_EVIDENCE
 from vericlaim.models import Decision, EvidenceStore
 
@@ -78,9 +79,9 @@ def contract_refusal(store: EvidenceStore) -> Decision | None:
             confidence=0.95,
             needs_human_review=False,
             explanation=(
-                f"La date du sinistre ({incident_date}) est hors de la période de validité du "
-                f"contrat, du {terms.attributes['effective_from']} au "
-                f"{terms.attributes['effective_to']} (clause C-01). Ce refus repose uniquement sur "
+                f"La date du sinistre ({french_date(incident_date)}) est hors de la période de "
+                f"validité du contrat, du {french_date(terms.attributes['effective_from'])} au "
+                f"{french_date(terms.attributes['effective_to'])} (clause C-01). Ce refus repose uniquement sur "
                 "le contrat : aucun contrôle de fraude n'a été lancé."
             ),
         )
@@ -140,6 +141,7 @@ def _decide_by_rules(store: EvidenceStore) -> Decision:
         if "damage_zone_mismatch" in store.fraud.signals:
             evidence_ids += [e.evidence_id for e in damaged_images]
         issues = " ".join(store.consistency.issues)
+        issues = issues[:1].lower() + issues[1:]
         return Decision(
             **common,
             decision="undetermined",

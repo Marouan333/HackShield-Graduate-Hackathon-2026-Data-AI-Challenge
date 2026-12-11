@@ -32,7 +32,7 @@ test("fraud review asks to check the flagged points and says a score is not proo
     eligible_amount_eur: null,
   });
   assert.equal(r.kind, "check");
-  assert.match(r.text, /2 points signales/);
+  assert.match(r.text, /2 points signalés/);
   assert.match(r.text, /pas une preuve/);
 });
 
