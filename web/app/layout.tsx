@@ -1,10 +1,22 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import "./globals.css";
 
-const sans = Geist({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
-const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
+// Geist (SIL Open Font License 1.1, see fonts/OFL.txt), latin subset, shipped in the repository so the
+// screen builds and runs without Internet access.
+const sans = localFont({
+  src: "./fonts/Geist-Latin.woff2",
+  weight: "100 900",
+  variable: "--font-sans",
+  display: "swap",
+});
+const mono = localFont({
+  src: "./fonts/GeistMono-Latin.woff2",
+  weight: "100 900",
+  variable: "--font-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "VeriClaim - Revue des dossiers",

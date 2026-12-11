@@ -161,9 +161,18 @@
   and safe); the queue bar is labeled "Risque"; an amount not computed reads "Non calculé"; evidence details read
   "Lu par" and "Fichier", the evidence id stays visible but muted; Mesures tiles carry plain-French captions instead
   of VP/FP/FN/VN and p95.
+- Pushed the clarity pass to origin (456e0cc).
+- Final delivery check: a fresh clone of the fork reproduces `results/` with no diff and passes the full check. With
+  Ollama unreachable (`OLLAMA_URL` on a closed port), `--vision --llm` exits 0 with the rules results and notes the
+  unavailability in the evidence. Found and fixed: the screen fetched Geist from Google Fonts at build time, and
+  next/font raises an error when that fails, so an offline jury machine could not build the screen. Geist and Geist
+  Mono (latin subset) now ship in `web/app/fonts/` with their OFL license and load through `next/font/local`.
+- README pass: accents throughout our section, screen description matches the redesign, Ollama settings table
+  (`OLLAMA_URL`, model names, live tests), behavior without Ollama, untranslated customer descriptions listed as a
+  limit. The organizers' kit section below is unchanged (checked by diff).
 
 ## Next
-- Push the clarity pass to `origin` (ask the user first).
+- Push the README and offline font commit to `origin` (ask the user first).
 - Deliverables: PDF report (team table only in private/), 5 to 8 minute demo.
 - Fresh clone: run `npm --prefix web ci` before `node scripts/check.mjs`, or the web steps fail.
 - Do not re-score `test` or `holdout` after any change: both are held out and scored once.
