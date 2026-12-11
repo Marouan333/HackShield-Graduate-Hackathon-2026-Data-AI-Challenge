@@ -88,9 +88,17 @@
   `results/review-log.jsonl` is gitignored (local reviewer notes). 7 new `node --test` tests (14 web tests in all).
   Browser check: a review was logged with the right hash; a blank note was refused by the server; an automatic
   claim shows no form. The 9 build tracing warnings are gone (`turbopackIgnore` on the runtime paths).
+- Slice 14: measures page `/mesures` (spec approved by the user: as drafted). Header links the two pages. Pick a split
+  (dev or test, default test) and a mode (rules, +LLM, +vision, +vision+LLM; unmeasured modes greyed out). Banner says
+  test was scored once and never tuned on; dev numbers are optimistic. 6 tiles (decisions, routes, automatic / wrong,
+  review rate, fraud precision / recall with F1 and counts, latency mean / p95), invalid citation rate, decision and
+  route confusion matrices (rows expected, columns obtained, counts always shown), mode comparison table, misses with
+  French scenario names, the 7 perturbations in French with pass / fail. Loader `web/lib/metrics.mjs`: incomplete
+  runs and malformed perturbation entries are reported, not shown; unknown split or mode falls back to test + rules.
+  6 new `node --test` tests (20 web tests in all). Checked in the browser on test + rules and dev + vision + LLM.
 
 ## Next
-- Layer 3, Slice 14: evaluation dashboard from `results/metrics.json` (see `docs/plan.md`).
+- Layer 3, Slice 15: French draft decision letter in `results/letters/`, shown on the detail view (see `docs/plan.md`).
 - Fresh clone: run `npm --prefix web ci` before `node scripts/check.mjs`, or the web steps fail.
 - Do not re-score the test split after any change: it would no longer be held out.
 - Open tuning question (dev split only, never the test split): whether one strong signal should go to fraud review,

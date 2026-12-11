@@ -18,6 +18,7 @@ import { ROUTE_ORDER, loadClaim, loadClauses, loadQueue } from "@/lib/results.mj
 import { ACTIONS, ERRORS, MAX_NOTE, REVIEWABLE_ROUTES, readReviews } from "@/lib/reviews.mjs";
 
 import { submitReview } from "./actions";
+import { SiteHeader } from "./site-header";
 
 type Decision = {
   claim_id: string;
@@ -89,10 +90,7 @@ export default async function Page({
 
   return (
     <div className="shell">
-      <header className="top">
-        <h1>VeriClaim</h1>
-        <p>Revue des dossiers de sinistre automobile</p>
-      </header>
+      <SiteHeader active="revue" />
 
       {all.problems.length > 0 && (
         <div className="warning" role="alert">

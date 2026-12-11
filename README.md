@@ -4,7 +4,7 @@
 
 VeriClaim transforme un dossier de sinistre automobile en decision tracable. Chaque conclusion cite les preuves (`evidence_id`) et les clauses du contrat sur lesquelles elle repose. Un dossier incomplet, contradictoire ou illisible part en revue humaine ; un score de fraude n'est jamais presente comme une preuve.
 
-Etat : couches 1 (chaine hors ligne a base de regles) et 2 (vision, lecture de devis par modele local, mesures) terminees. Couche 3 en cours : l'ecran de revue et les actions du relecteur sont prets ; le tableau de bord et le courrier sont decrits dans [docs/plan.md](docs/plan.md).
+Etat : couches 1 (chaine hors ligne a base de regles) et 2 (vision, lecture de devis par modele local, mesures) terminees. Couche 3 en cours : l'ecran de revue, les actions du relecteur et la page de mesures sont prets ; le courrier de decision est decrit dans [docs/plan.md](docs/plan.md).
 
 ### Installer et lancer
 
@@ -55,6 +55,8 @@ npm --prefix web run dev     # puis ouvrir http://localhost:3000
 A gauche, la file des dossiers, ceux a revoir en premier, filtrable par routage. A droite, le dossier choisi : decision proposee, montant, confiance, explication, points a verifier, preuves citees (source, contenu, confiance, methode de lecture) et texte des clauses citees. Un fichier de resultat invalide est signale en haut de page et n'est pas affiche.
 
 Sur un dossier en revue humaine ou en revue fraude, le relecteur choisit couvert, non couvert ou demande de pieces, avec une note obligatoire. L'action est ajoutee a `results/review-log.jsonl` (date, note, et reference de la decision machine avec son empreinte SHA-256). La decision proposee par la machine n'est jamais modifiee ; un dossier decide automatiquement n'offre aucune action. Le journal reste local et n'est pas versionne.
+
+La page **Mesures** (http://localhost:3000/mesures) presente les resultats de `results/metrics.json` et `results/perturbations.json` : choix du jeu (dev ou test) et du mode, exactitudes, decisions automatiques erronees, taux de revue, precision et rappel de la revue fraude, latence, matrices de confusion, comparaison des quatre modes, dossiers mal routes et perturbations.
 
 ### Modeles locaux optionnels (couche 2)
 
