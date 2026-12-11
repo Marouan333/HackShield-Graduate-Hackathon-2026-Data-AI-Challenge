@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 
 import { DECISION, MODE, PERTURBATION, ROUTE, SCENARIO, SPLIT, duration, label, pct1 } from "@/lib/labels";
@@ -54,6 +55,8 @@ export default async function Mesures({
   const pick = pickRun({ split: one(params.split), mode: one(params.mode) });
   const { runs, problems } = loadMetrics();
   const run = runs[pick.key] as Run | undefined;
+  // The fresh holdout is compared with the first held-out set (test v1), same mode.
+  const base = pick.split === "holdout" ? (runs[runKey("test", pick.mode)] as Run | undefined) : undefined;
   const rows = compareModes(runs, pick.split) as { mode: string; metrics: Run }[];
   const perturbations = loadPerturbations();
   const items = perturbations.items as Perturbation[];
@@ -120,8 +123,16 @@ export default async function Mesures({
               Jeu {label(SPLIT, pick.split)}, mode {label(MODE, pick.mode)} : {run.claims} dossiers étiquetés
             </h2>
             <dl className="tiles">
-              <Tile name="Exactitude des décisions" value={pct1(run.decision_accuracy)} />
-              <Tile name="Exactitude du routage" value={pct1(run.route_accuracy)} />
+              <Tile
+                name="Exactitude des décisions"
+                value={pct1(run.decision_accuracy)}
+                delta={base && points(run.decision_accuracy, base.decision_accuracy)}
+              />
+              <Tile
+                name="Exactitude du routage"
+                value={pct1(run.route_accuracy)}
+                delta={base && points(run.route_accuracy, base.route_accuracy)}
+              />
               <Tile
                 name="Décisions automatiques / erronées"
                 value={`${run.automatic_decisions} / ${run.wrong_automatic_decisions?.length ?? "-"}`}
@@ -131,11 +142,15 @@ export default async function Mesures({
               <Tile
                 name="Revue fraude : précision / rappel"
                 value={`${pct1(run.fraud.precision)} / ${pct1(run.fraud.recall)}`}
+                delta={base && points(run.fraud.recall, base.fraud.recall, "rappel ")}
                 hint={`F1 ${pct1(run.fraud.f1)}. VP ${run.fraud.tp}, FP ${run.fraud.fp}, FN ${run.fraud.fn}, VN ${run.fraud.tn}. Un score n'est jamais une preuve.`}
               />
               <Tile name="Latence moyenne / p95" value={`${duration(run.latency_ms.mean)} / ${duration(run.latency_ms.p95)}`} />
             </dl>
-            <p className="fine">Citations invalides : {pct1(run.invalid_citation_rate)} des decisions.</p>
+            <p className="fine">
+              Citations invalides : {pct1(run.invalid_citation_rate)} des décisions.
+              {base && " Les écarts sont donnés par rapport au jeu test v1, même mode, mesuré avec les règles de l'époque."}
+            </p>
 
             <div className="matrices">
               <Matrix title="Décision attendue et décision obtenue" data={run.decision_confusion} names={DECISION} />
@@ -163,8 +178,12 @@ export default async function Mesures({
                 {rows.map(({ mode, metrics: m }) => (
                   <tr key={mode} className={mode === pick.mode ? "current" : undefined}>
                     <th scope="row">{label(MODE, mode)}</th>
-                    <td className="n">{pct1(m.decision_accuracy)}</td>
-                    <td className="n">{pct1(m.route_accuracy)}</td>
+                    <td className="n">
+                      <Bar value={m.decision_accuracy} />
+                    </td>
+                    <td className="n">
+                      <Bar value={m.route_accuracy} />
+                    </td>
                     <td className="n">
                       {m.automatic_decisions} / {m.wrong_automatic_decisions?.length ?? "-"}
                     </td>
@@ -257,13 +276,43 @@ export default async function Mesures({
   );
 }
 
-function Tile({ name, value, hint }: { name: string; value: string; hint?: string }) {
+/** "+16,7 pts" between two rates, with its direction for the color. */
+function points(now: number, before: number, prefix = ""): { text: string; dir: "up" | "down" | "flat" } {
+  const diff = Math.round((now - before) * 1000) / 10;
+  const dir = diff > 0 ? "up" : diff < 0 ? "down" : "flat";
+  const sign = diff > 0 ? "+" : diff < 0 ? "-" : "";
+  return { text: `${prefix}${sign}${Math.abs(diff).toFixed(1).replace(".", ",")} pts vs test v1`, dir };
+}
+
+function Tile({
+  name,
+  value,
+  hint,
+  delta,
+}: {
+  name: string;
+  value: string;
+  hint?: string;
+  delta?: { text: string; dir: string };
+}) {
   return (
     <div className="tile">
       <dt>{name}</dt>
-      <dd>{value}</dd>
+      <dd className="tile-value num">{value}</dd>
+      {delta && <dd className={`delta ${delta.dir}`}>{delta.text}</dd>}
       {hint && <dd className="hint">{hint}</dd>}
     </div>
+  );
+}
+
+function Bar({ value }: { value: number }) {
+  return (
+    <span className="bar-cell">
+      <span className="bar" aria-hidden="true">
+        <span style={{ width: `${Math.round(value * 100)}%` }} />
+      </span>
+      <span className="num">{pct1(value)}</span>
+    </span>
   );
 }
 
@@ -277,6 +326,7 @@ function Matrix({
   names: Record<string, string>;
 }) {
   const labels = Object.keys(data);
+  const max = Math.max(1, ...labels.flatMap((r) => labels.map((c) => data[r]?.[c] ?? 0)));
   return (
     <figure className="matrix">
       <figcaption>
@@ -302,7 +352,7 @@ function Matrix({
                 const n = data[row]?.[col] ?? 0;
                 const kind = row === col ? "right" : n > 0 ? "wrong" : "zero";
                 return (
-                  <td key={col} className={`cell ${kind}`}>
+                  <td key={col} className={`cell ${kind}`} style={{ "--a": (0.12 + (0.88 * n) / max).toFixed(2) } as CSSProperties}>
                     {n}
                   </td>
                 );

@@ -147,9 +147,18 @@
   brackets and writes UTF-8. Tests written first and seen failing (French words, no ISO date, CLI summary). The
   screens now carry accents (word list applied to visible strings only, every changed line reviewed by hand; three
   wrong replacements on a CSS class, an object key and a test title were reverted).
+- Pushed the French pass to origin (713df9c).
+- Premium console redesign (spec approved by the user): Geist via next/font/google, 15px base, cool canvas, one ink
+  blue accent for actions, tinted shadows. Review screen: queue rows with route stripe, amount and risk bar; a verdict
+  card (decision, amount, confidence, risk with the 0,60 mark and signals, recommended action with one primary
+  button); evidence grouped by source with confidence bars, below 70 % in red. The reviewer form moved into a
+  slide-over panel (`?panneau=decision`, server rendered, no client JS); a saved decision or an error reopens it.
+  Mesures: changes versus test v1 on holdout, confusion matrices as heatmaps, bars in the mode table. Copy, routes,
+  tests and the review flow unchanged. Checked in the browser at 1440 px and 375 px (no horizontal overflow, no
+  console errors); the blank-note error path was exercised without writing the review log.
 
 ## Next
-- Push the accuracy pass to `origin` (ask the user first).
+- Push the redesign commit to `origin` (ask the user first).
 - Deliverables: PDF report (team table only in private/), 5 to 8 minute demo.
 - Fresh clone: run `npm --prefix web ci` before `node scripts/check.mjs`, or the web steps fail.
 - Do not re-score `test` or `holdout` after any change: both are held out and scored once.

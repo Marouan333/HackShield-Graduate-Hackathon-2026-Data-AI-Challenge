@@ -71,7 +71,9 @@ const TAB_TEXT: Record<Tab, string> = {
 };
 const FRAUD_THRESHOLD = 0.6;
 
-type State = { vue: string; q?: string; id?: string; onglet?: Tab };
+type State = { vue: string; q?: string; id?: string; onglet?: Tab; panneau?: boolean };
+
+const SOURCE_ORDER = ["form", "contract", "image", "pdf"];
 
 function one(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -83,6 +85,7 @@ function href(state: State, hash?: string) {
   if (state.q) query.q = state.q;
   if (state.id) query.id = state.id;
   if (state.onglet && state.onglet !== "synthese") query.onglet = state.onglet;
+  if (state.panneau) query.panneau = "decision";
   return { pathname: "/", query, hash };
 }
 
@@ -114,6 +117,8 @@ export default async function Page({
     error: errorCode && errorCode in ERRORS ? ERRORS[errorCode as keyof typeof ERRORS] : undefined,
   };
 
+  const panelOpen = one(params.panneau) === "decision" || notice.saved || Boolean(notice.error);
+
   return (
     <div className="app">
       <Rail active="revue" />
@@ -139,6 +144,10 @@ export default async function Page({
             <label className="sr-only" htmlFor="q">
               Rechercher un dossier
             </label>
+            <svg viewBox="0 0 20 20" aria-hidden="true" className="search-icon">
+              <circle cx="9" cy="9" r="5.5" />
+              <path d="m13.2 13.2 3.3 3.3" />
+            </svg>
             <input id="q" name="q" type="search" defaultValue={q} placeholder="Rechercher un numéro de dossier" />
           </form>
         </div>
@@ -158,18 +167,20 @@ export default async function Page({
               <li key={c.claim_id}>
                 <Link
                   href={href({ ...state, id: c.claim_id, onglet: "synthese" })}
-                  className={selected ? "row selected" : "row"}
+                  className={selected ? `row ${c.route} selected` : `row ${c.route}`}
                   aria-current={selected ? "true" : undefined}
                 >
-                  <span className="row-id">{c.claim_id}</span>
-                  <span className="row-risk">
-                    <RiskBar score={c.fraud_score} small />
+                  <span className="row-top">
+                    <span className="row-id">{c.claim_id}</span>
+                    <span className="row-amount num">
+                      {c.eligible_amount_eur !== null ? euros(c.eligible_amount_eur) : ""}
+                    </span>
                   </span>
                   <span className="row-meta">
                     <span className={`badge ${c.route}`}>{label(ROUTE, c.route)}</span>
                     <span className={`outcome ${c.decision}`}>{label(DECISION, c.decision)}</span>
-                    {c.eligible_amount_eur !== null && <span className="num">{euros(c.eligible_amount_eur)}</span>}
                   </span>
+                  <RiskBar score={c.fraud_score} small />
                   {reviewed && <span className="row-reviewed">Revu : {label(REVIEW_ACTION, reviewed.action)}</span>}
                 </Link>
               </li>
@@ -177,7 +188,7 @@ export default async function Page({
           })}
           {claims.length === 0 && (
             <li className="empty">
-              {q ? `Aucun dossier ne correspond a "${q}".` : "Aucun dossier dans cette vue."}
+              {q ? `Aucun dossier ne correspond à « ${q} ».` : "Aucun dossier dans cette vue."}
             </li>
           )}
         </ul>
@@ -200,6 +211,7 @@ export default async function Page({
           letter={detail.letter as string | null}
           reviews={reviews.filter((r) => r.claim_id === detail.decision.claim_id)}
           notice={notice}
+          panelOpen={panelOpen}
         />
       )}
     </div>
@@ -218,6 +230,7 @@ function Detail({
   letter,
   reviews,
   notice,
+  panelOpen,
 }: {
   state: State;
   decision: Decision;
@@ -230,6 +243,7 @@ function Detail({
   letter: string | null;
   reviews: Review[];
   notice: { saved: boolean; error?: string };
+  panelOpen: boolean;
 }) {
   const reviewable = REVIEWABLE_ROUTES.includes(d.route);
   const next = recommend(d);
@@ -240,191 +254,53 @@ function Detail({
     contrat: clauseIds.length,
     historique: reviews.length,
   };
+  const groups = [...new Set([...SOURCE_ORDER, ...cited.map((e) => e.source_type)])]
+    .map((source) => ({ source, items: cited.filter((e) => e.source_type === source) }))
+    .filter((g) => g.items.length > 0);
+  const scoreKnown = d.fraud_risk !== "unknown" && typeof d.fraud_score === "number";
 
   return (
-    <>
-      <main className="detail" aria-label={`Dossier ${d.claim_id}`}>
-        <header className="detail-head">
-          <div className="title-line">
-            <h2>{d.claim_id}</h2>
-            <span className={`badge ${d.route}`}>{label(ROUTE, d.route)}</span>
-          </div>
-          <p className="subline">
-            {policy && <span>Contrat {policy}</span>}
-            {typeof incident === "string" && <span>Sinistre du {incident.split("-").reverse().join("/")}</span>}
-            <span>{cited.length} preuves citées</span>
+    <main className="detail" aria-label={`Dossier ${d.claim_id}`}>
+      <header className="detail-head">
+        <div className="title-line">
+          <h2>{d.claim_id}</h2>
+          <span className={`badge ${d.route}`}>{label(ROUTE, d.route)}</span>
+        </div>
+        <p className="subline">
+          {policy && <span>Contrat {policy}</span>}
+          {typeof incident === "string" && <span>Sinistre du {incident.split("-").reverse().join("/")}</span>}
+          <span>{cited.length} preuves citées</span>
+        </p>
+      </header>
+
+      <section className={`verdict ${d.route}`} aria-label="Proposition de la machine">
+        <div className="verdict-main">
+          <p className="eyebrow">Décision proposée</p>
+          <p className={`verdict-outcome ${d.decision}`}>{label(DECISION, d.decision)}</p>
+          <dl className="verdict-facts">
+            <div>
+              <dt>Montant éligible</dt>
+              <dd className="num">{euros(d.eligible_amount_eur)}</dd>
+            </div>
+            <div>
+              <dt>Confiance</dt>
+              <dd className="num">{d.decision === "undetermined" ? "Sans objet" : percent(d.confidence)}</dd>
+            </div>
+            <div>
+              <dt>État</dt>
+              <dd>{d.error_state ? label(ERROR_STATE, d.error_state) : "Aucune anomalie"}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div className="verdict-risk">
+          <p className="eyebrow">Risque de fraude</p>
+          <p className="risk-value num">
+            {scoreKnown ? (d.fraud_score as number).toFixed(2).replace(".", ",") : "Non évalué"}
+            {scoreKnown && <span className={`risk-level ${d.fraud_risk}`}>{label(RISK, d.fraud_risk)}</span>}
           </p>
-        </header>
-
-        <div className={`next next-${next.kind}`}>
-          <div>
-            <p className="next-label">Action recommandée</p>
-            <p className="next-text">{next.text}</p>
-          </div>
-          <div className="next-actions">
-            {reviewable && (
-              <Link className="button" href={href(state, "decision")}>
-                Prendre la décision
-              </Link>
-            )}
-            <Link className="button ghost" href={href({ ...state, onglet: "courrier" })}>
-              Voir le courrier
-            </Link>
-          </div>
-        </div>
-
-        <nav className="tabs" aria-label="Sections du dossier">
-          {TABS.map((t) => (
-            <Link
-              key={t}
-              href={href({ ...state, onglet: t })}
-              className={t === state.onglet ? "tab active" : "tab"}
-              aria-current={t === state.onglet ? "page" : undefined}
-            >
-              {TAB_TEXT[t]}
-              {tabCount[t] !== undefined && <span className="count">{tabCount[t]}</span>}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="tab-panel">
-          {state.onglet === "synthese" && (
-            <>
-              <dl className="facts">
-                <div>
-                  <dt>Décision proposée</dt>
-                  <dd className={`outcome ${d.decision}`}>{label(DECISION, d.decision)}</dd>
-                </div>
-                <div>
-                  <dt>Montant éligible</dt>
-                  <dd className="num">{euros(d.eligible_amount_eur)}</dd>
-                </div>
-                <div>
-                  <dt>Confiance</dt>
-                  <dd className="num">{d.decision === "undetermined" ? "Sans objet" : percent(d.confidence)}</dd>
-                </div>
-                <div>
-                  <dt>État</dt>
-                  <dd>{d.error_state ? label(ERROR_STATE, d.error_state) : "Aucune anomalie"}</dd>
-                </div>
-              </dl>
-              <h3>Pourquoi cette proposition</h3>
-              <p className="prose">{d.explanation}</p>
-              {(d.fraud_signals.length > 0 || issues.length > 0) && (
-                <div className="checks">
-                  <h3>Points à vérifier</h3>
-                  <ul>
-                    {issues.map((issue) => (
-                      <li key={issue}>{issue}</li>
-                    ))}
-                  </ul>
-                  <p className="fine">Ces points justifient une vérification. Ils ne prouvent pas une fraude (clause C-04).</p>
-                </div>
-              )}
-            </>
-          )}
-
-          {state.onglet === "preuves" && (
-            <>
-              {evidenceUnreadable && <p className="alert">Le fichier de preuves de ce dossier est illisible.</p>}
-              {cited.length === 0 ? (
-                <p className="empty">Cette décision ne cite aucune preuve.</p>
-              ) : (
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Preuve</th>
-                      <th scope="col">Ce qu&apos;elle affirme</th>
-                      <th scope="col">Lecture</th>
-                      <th scope="col" className="right">
-                        Confiance
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {cited.map((e) => (
-                      <tr key={e.evidence_id}>
-                        <td>
-                          <span className="source">{label(SOURCE, e.source_type)}</span>
-                          <code>{e.evidence_id}</code>
-                        </td>
-                        <td>
-                          {e.claim}
-                          {e.source_ref && <span className="ref">{e.source_ref}</span>}
-                        </td>
-                        <td className="muted">{method(e.attributes?.method)}</td>
-                        <td className={e.confidence < 0.7 ? "right num low" : "right num"}>{percent(e.confidence)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-              <p className="fine">Une confiance inférieure à 70 %, en rouge, empêche toute décision automatique.</p>
-            </>
-          )}
-
-          {state.onglet === "contrat" &&
-            (clauseIds.length === 0 ? (
-              <p className="empty">Cette décision ne cite aucune clause.</p>
-            ) : (
-              <div className="clauses">
-                {clauseIds.map((id) => (
-                  <article className="clause" key={id}>
-                    <h3>
-                      <span className="clause-id">{id}</span> {clauses[id]?.title ?? "Clause introuvable"}
-                    </h3>
-                    <p>{clauses[id]?.text ?? "Le texte de cette clause est absent du contrat fourni."}</p>
-                  </article>
-                ))}
-              </div>
-            ))}
-
-          {state.onglet === "courrier" &&
-            (letter ? (
-              <div className="letter">{letter}</div>
-            ) : (
-              <p className="empty">Aucun projet de courrier pour ce dossier. Relancez la chaîne pour le produire.</p>
-            ))}
-
-          {state.onglet === "historique" &&
-            (reviews.length === 0 ? (
-              <p className="empty">
-                {reviewable ? "Aucune revue pour ce dossier pour l'instant." : "Dossier décidé automatiquement, sans revue."}
-              </p>
-            ) : (
-              <ol className="history">
-                {reviews.map((r, i) => (
-                  <li key={`${r.timestamp}-${i}`}>
-                    <p>
-                      <strong>{label(REVIEW_ACTION, r.action)}</strong>
-                      <span className="muted"> le {when(r.timestamp)}</span>
-                    </p>
-                    <p>{r.note}</p>
-                    <p className="fine">
-                      Proposition de la machine : {label(DECISION, r.machine_decision.decision)},{" "}
-                      {label(ROUTE, r.machine_decision.route).toLowerCase()}. Empreinte{" "}
-                      <code>{r.machine_decision.sha256.slice(0, 12)}</code>
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            ))}
-        </div>
-      </main>
-
-      <aside className="side" aria-label="Risque et décision">
-        <section className="panel">
-          <h3>Risque de fraude</h3>
-          {d.fraud_risk === "unknown" ? (
-            <p className="risk-value muted">Non évalué</p>
-          ) : (
-            <p className="risk-value num">
-              {typeof d.fraud_score === "number" ? d.fraud_score.toFixed(2).replace(".", ",") : "-"}
-              <span className={`risk-level ${d.fraud_risk}`}>{label(RISK, d.fraud_risk)}</span>
-            </p>
-          )}
-          <RiskBar score={d.fraud_risk === "unknown" ? null : d.fraud_score} />
-          <p className="fine">Repère : revue fraude à partir de 0,60.</p>
+          <RiskBar score={scoreKnown ? d.fraud_score : null} />
+          <p className="fine">Revue fraude à partir de 0,60. Un score oriente le dossier, il ne prouve rien (C-04).</p>
           {d.fraud_signals.length > 0 ? (
             <ul className="signals">
               {d.fraud_signals.map((s) => (
@@ -436,16 +312,169 @@ function Detail({
               {d.fraud_risk === "unknown" ? "Pas de score : les pièces ne suffisent pas à le calculer." : "Aucun signal."}
             </p>
           )}
-          <p className="fine">Un score oriente le dossier. Il ne prouve rien (clause C-04).</p>
-        </section>
+        </div>
 
-        <section className="panel" id="decision">
-          <h3>Décision du relecteur</h3>
-          {!reviewable ? (
-            <p className="fine">
-              Dossier décidé automatiquement. Seuls les dossiers en revue humaine ou en revue fraude se décident ici.
+        <div className={`verdict-next next-${next.kind}`}>
+          <p className="eyebrow">Action recommandée</p>
+          <p className="next-text">{next.text}</p>
+          <div className="next-actions">
+            {reviewable && (
+              <Link className="button" href={href({ ...state, panneau: true })} scroll={false}>
+                Prendre la décision
+              </Link>
+            )}
+            <Link className={reviewable ? "button ghost" : "button"} href={href({ ...state, onglet: "courrier" })}>
+              Voir le courrier
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <nav className="tabs" aria-label="Sections du dossier">
+        {TABS.map((t) => (
+          <Link
+            key={t}
+            href={href({ ...state, onglet: t })}
+            className={t === state.onglet ? "tab active" : "tab"}
+            aria-current={t === state.onglet ? "page" : undefined}
+            scroll={false}
+          >
+            {TAB_TEXT[t]}
+            {tabCount[t] !== undefined && <span className="count">{tabCount[t]}</span>}
+          </Link>
+        ))}
+      </nav>
+
+      <div className="tab-panel">
+        {state.onglet === "synthese" && (
+          <>
+            <h3>Pourquoi cette proposition</h3>
+            <p className="prose">{d.explanation}</p>
+            {(d.fraud_signals.length > 0 || issues.length > 0) && (
+              <div className="checks">
+                <h3>Points à vérifier</h3>
+                <ul>
+                  {issues.map((issue) => (
+                    <li key={issue}>{issue}</li>
+                  ))}
+                </ul>
+                <p className="fine">Ces points justifient une vérification. Ils ne prouvent pas une fraude (clause C-04).</p>
+              </div>
+            )}
+          </>
+        )}
+
+        {state.onglet === "preuves" && (
+          <>
+            {evidenceUnreadable && <p className="alert">Le fichier de preuves de ce dossier est illisible.</p>}
+            {cited.length === 0 ? (
+              <p className="empty">Cette décision ne cite aucune preuve.</p>
+            ) : (
+              <div className="evidence-groups">
+                {groups.map((g) => (
+                  <section key={g.source} className="evidence-group" aria-label={label(SOURCE, g.source)}>
+                    <h3>
+                      {label(SOURCE, g.source)}
+                      <span className="count">{g.items.length}</span>
+                    </h3>
+                    <ul>
+                      {g.items.map((e) => {
+                        const low = e.confidence < 0.7;
+                        return (
+                          <li key={e.evidence_id} className={low ? "evidence low" : "evidence"}>
+                            <div className="evidence-text">
+                              <p>{e.claim}</p>
+                              <p className="evidence-meta">
+                                <code>{e.evidence_id}</code>
+                                <span>{method(e.attributes?.method)}</span>
+                                {e.source_ref && <span>{e.source_ref}</span>}
+                              </p>
+                            </div>
+                            <div className="confidence" aria-label={`Confiance ${percent(e.confidence)}`}>
+                              <span className="num">{percent(e.confidence)}</span>
+                              <span className="confidence-track">
+                                <span style={{ width: `${Math.round(e.confidence * 100)}%` }} />
+                              </span>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            )}
+            <p className="fine">Une confiance inférieure à 70 %, en rouge, empêche toute décision automatique.</p>
+          </>
+        )}
+
+        {state.onglet === "contrat" &&
+          (clauseIds.length === 0 ? (
+            <p className="empty">Cette décision ne cite aucune clause.</p>
+          ) : (
+            <div className="clauses">
+              {clauseIds.map((id) => (
+                <article className="clause" key={id}>
+                  <h3>
+                    <span className="clause-id">{id}</span> {clauses[id]?.title ?? "Clause introuvable"}
+                  </h3>
+                  <p>{clauses[id]?.text ?? "Le texte de cette clause est absent du contrat fourni."}</p>
+                </article>
+              ))}
+            </div>
+          ))}
+
+        {state.onglet === "courrier" &&
+          (letter ? (
+            <div className="letter">{letter}</div>
+          ) : (
+            <p className="empty">Aucun projet de courrier pour ce dossier. Relancez la chaîne pour le produire.</p>
+          ))}
+
+        {state.onglet === "historique" &&
+          (reviews.length === 0 ? (
+            <p className="empty">
+              {reviewable ? "Aucune revue pour ce dossier pour l'instant." : "Dossier décidé automatiquement, sans revue."}
             </p>
           ) : (
+            <ol className="history">
+              {reviews.map((r, i) => (
+                <li key={`${r.timestamp}-${i}`}>
+                  <p>
+                    <strong>{label(REVIEW_ACTION, r.action)}</strong>
+                    <span className="muted"> le {when(r.timestamp)}</span>
+                  </p>
+                  <p>{r.note}</p>
+                  <p className="fine">
+                    Proposition de la machine : {label(DECISION, r.machine_decision.decision)},{" "}
+                    {label(ROUTE, r.machine_decision.route).toLowerCase()}. Empreinte{" "}
+                    <code>{r.machine_decision.sha256.slice(0, 12)}</code>
+                  </p>
+                </li>
+              ))}
+            </ol>
+          ))}
+      </div>
+
+      {reviewable && panelOpen && (
+        <>
+          <Link className="scrim" href={href(state)} scroll={false} aria-label="Fermer le panneau de décision" />
+          <aside className="drawer" id="decision" aria-label="Décision du gestionnaire">
+            <div className="drawer-head">
+              <div>
+                <p className="eyebrow">Décision du gestionnaire</p>
+                <h3>{d.claim_id}</h3>
+              </div>
+              <Link className="close" href={href(state)} scroll={false} aria-label="Fermer">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="m5 5 10 10M15 5 5 15" />
+                </svg>
+              </Link>
+            </div>
+            <p className="drawer-context">
+              Proposition de la machine : <strong>{label(DECISION, d.decision)}</strong>, {label(ROUTE, d.route).toLowerCase()}.
+              Votre décision s&apos;ajoute au journal ; la proposition reste inchangée.
+            </p>
             <form action={submitReview} className="decide">
               {notice.saved && (
                 <p className="saved" role="status">
@@ -470,17 +499,16 @@ function Detail({
               </fieldset>
               <label className="field">
                 <span>Note (obligatoire)</span>
-                <textarea name="note" required maxLength={MAX_NOTE} rows={4} placeholder="Ce que vous avez vérifié et pourquoi." />
+                <textarea name="note" required maxLength={MAX_NOTE} rows={5} placeholder="Ce que vous avez vérifié et pourquoi." />
               </label>
               <button type="submit" className="button">
                 Enregistrer la décision
               </button>
-              <p className="fine">Ajoutée au journal de revue. La proposition de la machine reste inchangée.</p>
             </form>
-          )}
-        </section>
-      </aside>
-    </>
+          </aside>
+        </>
+      )}
+    </main>
   );
 }
 
