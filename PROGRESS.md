@@ -113,9 +113,18 @@
   evaluate, perturb all worked; dev metrics reproduced exactly (only latency differs). It found one real bug: the
   check failed at typecheck because `app/layout.tsx` used `LayoutProps`, a type Next.js only generates after `dev`
   or `build`. Now typed explicitly; the full check passes on the fresh clone with no generated files.
+  Pushed to origin (ad58cd6).
+- Review screen restyle (user approved direction A, light console, after research on Shift Technology's claims UI,
+  Sardine-style fraud case management and Stripe/Linear dense data UIs): left rail (Revue, Mesures), queue with
+  segmented views (A traiter, Automatiques, Tous), search by claim id and a risk meter per claim; claim in the
+  centre with one recommended action (`web/lib/recommend.mjs`, derived from the machine decision, never changes it,
+  6 web tests) and tabs (Synthese, Preuves, Contrat, Courrier, Historique); risk meter with the 0.60 threshold and
+  the reviewer form in a right panel. Mesures page moved onto the same rail and tokens. Below 1280 px the right
+  panel goes under the claim; below 860 px everything stacks. Browser-checked at 1440 px and in the narrow pane;
+  a test review saved, opened the history tab and was then deleted. `app/site-header.tsx` is no longer used.
 
 ## Next
-- Push the README pass to `origin` (waiting for the user's yes).
+- Push the restyle to `origin` (waiting for the user's yes). Delete the unused `web/app/site-header.tsx` if the user agrees.
 - Deliverables: PDF report (team table only in private/), 5 to 8 minute demo.
 - Fresh clone: run `npm --prefix web ci` before `node scripts/check.mjs`, or the web steps fail.
 - Do not re-score the test split after any change: it would no longer be held out.

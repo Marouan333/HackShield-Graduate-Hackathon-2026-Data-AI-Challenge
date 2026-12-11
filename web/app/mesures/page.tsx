@@ -4,7 +4,7 @@ import Link from "next/link";
 import { DECISION, MODE, PERTURBATION, ROUTE, SCENARIO, SPLIT, duration, label, pct1 } from "@/lib/labels";
 import { MODES, SPLITS, compareModes, loadMetrics, loadPerturbations, pickRun, runKey } from "@/lib/metrics.mjs";
 
-import { SiteHeader } from "../site-header";
+import { Rail } from "../rail";
 
 export const metadata: Metadata = { title: "VeriClaim - Mesures" };
 
@@ -59,42 +59,44 @@ export default async function Mesures({
   const items = perturbations.items as Perturbation[];
 
   return (
-    <div className="shell">
-      <SiteHeader active="mesures" />
+    <div className="app">
+      <Rail active="mesures" />
       <main className="measures">
+        <div className="measures-inner">
+        <h1>Mesures</h1>
         {problems.length > 0 && (
-          <div className="warning" role="alert">
+          <div className="alert" role="alert">
             Mesures ignorees car incompletes :{" "}
             {problems.map((p: { run: string; reason: string }) => `${p.run} (${p.reason})`).join(" ; ")}
           </div>
         )}
 
         <div className="pickers">
-          <div className="filters" role="group" aria-label="Jeu de donnees">
+          <div className="segments" role="group" aria-label="Jeu de donnees">
             {SPLITS.map((s: string) => (
               <Link
                 key={s}
                 href={{ pathname: "/mesures", query: { split: s, mode: pick.mode } }}
-                className={s === pick.split ? "filter active" : "filter"}
+                className={s === pick.split ? "segment active" : "segment"}
                 aria-current={s === pick.split ? "true" : undefined}
               >
                 Jeu {label(SPLIT, s)}
               </Link>
             ))}
           </div>
-          <div className="filters" role="group" aria-label="Mode">
+          <div className="segments" role="group" aria-label="Mode">
             {MODES.map((m: { id: string }) =>
               runs[runKey(pick.split, m.id)] ? (
                 <Link
                   key={m.id}
                   href={{ pathname: "/mesures", query: { split: pick.split, mode: m.id } }}
-                  className={m.id === pick.mode ? "filter active" : "filter"}
+                  className={m.id === pick.mode ? "segment active" : "segment"}
                   aria-current={m.id === pick.mode ? "true" : undefined}
                 >
                   {label(MODE, m.id)}
                 </Link>
               ) : (
-                <span key={m.id} className="filter disabled" title="Mode non mesure sur ce jeu">
+                <span key={m.id} className="segment disabled" title="Mode non mesure sur ce jeu">
                   {label(MODE, m.id)}
                 </span>
               ),
@@ -131,7 +133,7 @@ export default async function Mesures({
               />
               <Tile name="Latence moyenne / p95" value={`${duration(run.latency_ms.mean)} / ${duration(run.latency_ms.p95)}`} />
             </dl>
-            <p className="note">Citations invalides : {pct1(run.invalid_citation_rate)} des decisions.</p>
+            <p className="fine">Citations invalides : {pct1(run.invalid_citation_rate)} des decisions.</p>
 
             <div className="matrices">
               <Matrix title="Decision attendue et decision obtenue" data={run.decision_confusion} names={DECISION} />
@@ -147,28 +149,28 @@ export default async function Mesures({
               <thead>
                 <tr>
                   <th scope="col">Mode</th>
-                  <th scope="col">Decisions</th>
-                  <th scope="col">Routage</th>
-                  <th scope="col">Automatiques / erronees</th>
-                  <th scope="col">Taux de revue</th>
-                  <th scope="col">Fraude precision / rappel</th>
-                  <th scope="col">Latence moyenne / p95</th>
+                  <th scope="col" className="n">Decisions</th>
+                  <th scope="col" className="n">Routage</th>
+                  <th scope="col" className="n">Automatiques / erronees</th>
+                  <th scope="col" className="n">Taux de revue</th>
+                  <th scope="col" className="n">Fraude precision / rappel</th>
+                  <th scope="col" className="n">Latence moyenne / p95</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map(({ mode, metrics: m }) => (
                   <tr key={mode} className={mode === pick.mode ? "current" : undefined}>
                     <th scope="row">{label(MODE, mode)}</th>
-                    <td>{pct1(m.decision_accuracy)}</td>
-                    <td>{pct1(m.route_accuracy)}</td>
-                    <td>
+                    <td className="n">{pct1(m.decision_accuracy)}</td>
+                    <td className="n">{pct1(m.route_accuracy)}</td>
+                    <td className="n">
                       {m.automatic_decisions} / {m.wrong_automatic_decisions?.length ?? "-"}
                     </td>
-                    <td>{pct1(m.human_review_rate)}</td>
-                    <td>
+                    <td className="n">{pct1(m.human_review_rate)}</td>
+                    <td className="n">
                       {pct1(m.fraud.precision)} / {pct1(m.fraud.recall)}
                     </td>
-                    <td>
+                    <td className="n">
                       {duration(m.latency_ms.mean)} / {duration(m.latency_ms.p95)}
                     </td>
                   </tr>
@@ -217,7 +219,7 @@ export default async function Mesures({
             Perturbations : {perturbations.passed} sur {items.length} reussies
           </h3>
           {perturbations.problems.length > 0 && (
-            <p className="warning">{perturbations.problems.length} entree(s) de perturbation illisible(s).</p>
+            <p className="alert">{perturbations.problems.length} entree(s) de perturbation illisible(s).</p>
           )}
           <table>
             <thead>
@@ -247,6 +249,7 @@ export default async function Mesures({
             </tbody>
           </table>
         </section>
+        </div>
       </main>
     </div>
   );

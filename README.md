@@ -77,7 +77,7 @@ npm --prefix web ci
 npm --prefix web run dev     # puis ouvrir http://localhost:3000
 ```
 
-A gauche, la file des dossiers, ceux a revoir en premier, filtrable par routage. A droite, le dossier choisi : decision proposee, montant, confiance, explication, points a verifier, preuves citees (source, contenu, confiance, methode de lecture) et texte des clauses citees. Un fichier de resultat invalide est signale en haut de page et n'est pas affiche.
+L'ecran suit la disposition des consoles de gestion de sinistres et de fraude : une file a gauche (vues A traiter, Automatiques, Tous, recherche par numero, jauge de risque par dossier), le dossier au centre, le risque et la decision a droite. En tete du dossier, une action recommandee unique, derivee de la decision machine sans jamais la changer (par exemple : verifier les 2 points signales, demander les pieces manquantes, aucune action). Le detail est range en onglets : Synthese (decision proposee, montant, confiance, explication, points a verifier), Preuves (source, contenu, confiance, methode de lecture), Contrat (texte des clauses citees), Courrier et Historique. Le panneau de droite montre le score sur une jauge avec le seuil de 0,60, les signaux, et rappelle qu'un score ne prouve rien. Un fichier de resultat invalide est signale dans la file et n'est pas affiche.
 
 Sur un dossier en revue humaine ou en revue fraude, le relecteur choisit couvert, non couvert ou demande de pieces, avec une note obligatoire. L'action est ajoutee a `results/review-log.jsonl` (date, note, et reference de la decision machine avec son empreinte SHA-256). La decision proposee par la machine n'est jamais modifiee ; un dossier decide automatiquement n'offre aucune action. Le journal reste local et n'est pas versionne.
 
