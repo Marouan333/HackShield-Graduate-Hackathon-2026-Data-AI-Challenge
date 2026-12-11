@@ -4,19 +4,32 @@
 
 VeriClaim transforme un dossier de sinistre automobile en decision tracable. Chaque conclusion cite les preuves (`evidence_id`) et les clauses du contrat sur lesquelles elle repose. Un dossier incomplet, contradictoire ou illisible part en revue humaine ; un score de fraude n'est jamais presente comme une preuve.
 
-Etat : couches 1 (chaine hors ligne a base de regles) et 2 (vision, lecture de devis par modele local, mesures) terminees. Les trois couches sont terminees : chaine hors ligne a base de regles, modeles locaux et mesures, puis ecran de revue, actions du relecteur, page de mesures et projets de courrier.
+Les trois couches sont terminees : (1) chaine hors ligne a base de regles, (2) modeles locaux de vision et de lecture de devis, avec mesures sur un jeu de test separe, (3) ecran de revue, actions du relecteur, page de mesures et projets de courrier.
+
+### En bref
+
+| Question du guide d'evaluation | Reponse |
+| --- | --- |
+| Installation et lancement | `uv sync`, `npm --prefix web ci`, puis les commandes ci-dessous. Ecran : http://localhost:3000 |
+| Modeles et services externes | Aucun service externe ni cle API. Optionnel : `qwen2.5vl:7b` (vision) et `llama3.1:8b` (lecture de devis) via Ollama, en local. |
+| Jeu de test et chiffres | 30 dossiers generes avec une graine distincte, mesures une seule fois : voir [Mesures](#mesures). |
+| Limites | Voir [Limites actuelles](#limites-actuelles). |
+| Cout | 0 EUR d'API par dossier. Mode regles : aucun GPU, 23 ms par dossier. Avec les deux modeles : un GPU de 8 Go, 9,4 s par dossier en moyenne. |
+| Donnees | Uniquement les donnees synthetiques du depot. Aucune donnee personnelle ni secret ; un controle gitleaks tourne a chaque commit. |
 
 ### Installer et lancer
 
-Prerequis : Python 3.11 ou plus avec [uv](https://docs.astral.sh/uv/), Node.js pour le script de controle.
+Prerequis : Python 3.11 ou plus avec [uv](https://docs.astral.sh/uv/), Node.js 20 ou plus. Les modeles locaux sont facultatifs.
 
 ```bash
-uv sync
+uv sync                                                       # dependances Python
+npm --prefix web ci                                           # dependances de l'ecran de revue
 uv run vericlaim run data/synthetic-dataset/claims.json --out results
-node scripts/check.mjs
+npm --prefix web run dev                                      # ecran : http://localhost:3000
+node scripts/check.mjs                                        # lint, types, tests, build
 ```
 
-La commande `run` ecrit, pour chaque dossier, `results/<id>.json` (la decision) et `results/<id>.evidence.json` (l'EvidenceStore valide contre [contracts/evidence-store.schema.json](contracts/evidence-store.schema.json)). Un exemple est dans [results/example-decision.json](results/example-decision.json). `node scripts/check.mjs` lance le lint, la compilation et les tests. Le hook `.githooks/pre-commit` ajoute un controle des secrets (gitleaks) puis ce meme script a chaque commit.
+La commande `run` ecrit, pour chaque dossier, `results/<id>.json` (la decision), `results/<id>.evidence.json` (l'EvidenceStore valide contre [contracts/evidence-store.schema.json](contracts/evidence-store.schema.json)) et `results/letters/<id>.txt` (le projet de courrier). Un exemple est dans [results/example-decision.json](results/example-decision.json). `node scripts/check.mjs` lance le lint (ruff, ESLint), la verification des types, les tests (pytest et `node --test`) et la compilation de l'ecran. Le hook `.githooks/pre-commit` ajoute un controle des secrets (gitleaks) puis ce meme script a chaque commit.
 
 ### Resultats sur les quatre cas synthetiques
 
@@ -41,7 +54,19 @@ Les quatre cas correspondent a `expected-results.json`. Le test [tests/test_synt
 
 L'ordre des etapes est fixe dans le code (`pipeline.py`) ; aucun modele ne choisit les controles.
 
+**Fraude et faux positifs** : un score n'est jamais une preuve. Il ne fait qu'orienter : a partir de 0,6, revue fraude ; en dessous, avec au moins un signal, revue humaine. Aucun dossier n'est refuse a cause d'un score. Sur le jeu de test, la revue fraude n'a aucun faux positif (precision 100 %), mais deux dossiers honnetes ont declenche le signal de zone parce que le devis nommait la piece autrement : ils sont partis en revue humaine, sans accusation. C'est le cout accepte d'un humain dans la boucle.
+
 **Choix assume** : les controles de fraude ne tournent que pour les dossiers que le contrat pourrait payer. Un refus fonde sur le seul contrat (exclusion C-02, sinistre hors periode) n'utilise aucune piece contestee et ne recoit donc pas de score de fraude.
+
+### Verifier la tracabilite
+
+Les cinq verifications du guide d'evaluation, sur n'importe quel dossier :
+
+1. Les preuves citees sont dans `citations` de `results/<id>.json`.
+2. Chaque identifiant existe dans `results/<id>.evidence.json` ; `citations.py` rejette sinon la decision (`citation_invalid`), et la perturbation `invented_citation` le prouve.
+3. Le texte de chaque preuve (`claim`, `attributes`) est affiche a cote de la decision dans l'ecran de revue.
+4. L'arbitre est aveugle : `tests/test_arbiter.py::test_arbiter_decides_with_the_raw_files_gone` supprime les pieces et interdit toute lecture de fichier pendant la decision.
+5. Les clauses citees existent dans `data/synthetic-dataset/contracts/` ; l'ecran affiche leur texte, et une clause inconnue rejette la decision.
 
 ### Ecran de revue (couche 3)
 
@@ -94,6 +119,8 @@ Les etiquettes viennent du scenario genere (ce qui s'est vraiment passe), pas de
 | Revue fraude : precision / rappel | 100 % / 42,9 % | 100 % / 42,9 % | 100 % / 42,9 % | 100 % / 42,9 % |
 | Latence moyenne / p95 | 23 ms / 56 ms | 1,2 s / 4,6 s | 4,8 s / 5,9 s | 9,4 s / 25,0 s |
 
+Les erreurs par etape (validation, extraction, schema, arbitre, citations) sont comptees dans [results/metrics.md](results/metrics.md) : sur le jeu de test, aucune erreur de validation, d'extraction ni de citation ; 17 dossiers sont envoyes a un humain par l'arbitre.
+
 Aucune decision automatique erronee sur les 240 passages (dev et test, quatre modes). Toutes les erreurs envoient un dossier vers un humain : fraudes a une seule contradiction orientees en revue humaine plutot qu'en revue fraude, devis qui nomme la piece autrement, lectures par le modele a confirmer. Les 7 perturbations (fichier absent, date modifiee, fichier illisible, citation inventee, instructions cachees dans un devis, y compris lues par un modele qui leur obeit) finissent toutes dans l'etat attendu.
 
 ### Limites actuelles
@@ -102,6 +129,16 @@ Aucune decision automatique erronee sur les 240 passages (dev et test, quatre mo
 - Une fraude a une seule contradiction part en revue humaine, pas en revue fraude (rappel 42,9 %). Poids et seuils ont ete fixes avant le jeu de test et n'ont pas ete regles dessus.
 - La confiance annoncee par le modele de vision est mal calibree (souvent 0,5 quand il a raison) ; c'est l'accord avec la legende qui la releve.
 - Les deux modeles se partagent 8 Go de memoire graphique : avec les deux options, la latence monte a 9 s en moyenne. Le premier appel charge le modele (environ 3 minutes).
+- Les explications des decisions sont redigees en anglais ; l'ecran et les courriers sont en francais.
+- Non mesure : photos reelles, devis PDF scannes, audio, et fraudes plus subtiles que les trois contradictions codees. Les perturbations portent sur deux dossiers seulement.
+
+### Questions de soutenance
+
+- **Deterministe ou probabiliste ?** Validation, extraction par regles, controles, score, arbitre et verification des citations sont deterministes. Seules les lectures optionnelles (vision, LLM) sont probabilistes ; elles produisent des preuves, jamais une decision.
+- **Comment l'arbitre est-il empeche de lire une piece brute ?** Il ne recoit que l'objet EvidenceStore valide, sans chemin de fichier ; un test le fait decider pieces supprimees et lecture disque interdite.
+- **Comment une citation inventee est-elle detectee ?** Chaque citation est comparee aux preuves et aux clauses existantes ; une seule inconnue rejette la decision et envoie le dossier a un humain.
+- **Quels cas vont obligatoirement a un humain ?** Piece manquante, illisible ou invalide ; preuves insuffisantes ; au moins un signal de fraude ; preuve citee de confiance inferieure a 0,7 (dont toute lecture par le modele de langage, et toute photo dont la vision contredit la legende) ; sortie rejetee par le schema ou par la verification des citations.
+- **Qu'avez-vous mesure, et que reste-t-il ?** Voir [Mesures](#mesures) et la liste ci-dessus.
 
 ## Sujet du hackathon (kit de depart)
 
@@ -169,6 +206,12 @@ contracts/               Contrats JSON de l'interface entre agents
 data/sample-claim/       Dossier synthetique de demonstration
 data/synthetic-dataset/  Cas, polices et contrat synthetiques
 data/vehide/             Instructions pour le dataset image principal
+src/vericlaim/           Notre chaine : validation, extraction, controles, arbitre, citations, courriers
+tests/                   Tests pytest (dont les quatre cas attendus et l'arbitre aveugle)
+eval/                    Generateur de dossiers etiquetes, evaluation, perturbations
+results/                 Decisions, EvidenceStores, courriers, mesures
+web/                     Ecran de revue et page de mesures (Next.js)
+docs/                    Specification et plan de travail
 ```
 
 ## Services optionnels

@@ -104,10 +104,19 @@
   score or suspicion; missing evidence under C-03 lists the photo and estimate to send), unreadable attachment (send
   it again). Shown on the detail view. 10 new pytest tests, 1 new web test (88 Python, 21 web). Regenerating the 4
   sample results changed no decision or evidence file; only the letters were added.
+  Pushed to origin (831c2ee).
+- README pass for the jury: summary table answering the evaluator guide's "before the defence" list (launch, models,
+  test set, limits, cost, data), full install including `npm --prefix web ci`, how to run the guide's 5
+  traceability checks on our files, fraud false positives discussed, errors per stage, unmeasured areas, short
+  answers to the 5 defence questions in SUBMISSION.md, our folders in the structure list.
+- Fresh-clone test of every README command (clone of origin into the scratchpad): uv sync, run, npm ci, generate,
+  evaluate, perturb all worked; dev metrics reproduced exactly (only latency differs). It found one real bug: the
+  check failed at typecheck because `app/layout.tsx` used `LayoutProps`, a type Next.js only generates after `dev`
+  or `build`. Now typed explicitly; the full check passes on the fresh clone with no generated files.
 
 ## Next
-- Push Layer 3 to `origin` (waiting for the user's yes).
-- Deliverables: final README pass, PDF report (team table only in private/), 5 to 8 minute demo.
+- Push the README pass to `origin` (waiting for the user's yes).
+- Deliverables: PDF report (team table only in private/), 5 to 8 minute demo.
 - Fresh clone: run `npm --prefix web ci` before `node scripts/check.mjs`, or the web steps fail.
 - Do not re-score the test split after any change: it would no longer be held out.
 - Open tuning question (dev split only, never the test split): whether one strong signal should go to fraud review,
