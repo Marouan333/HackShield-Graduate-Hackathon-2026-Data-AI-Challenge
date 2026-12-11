@@ -98,3 +98,11 @@ test("contract clauses are read from the markdown headings", () => {
   assert.equal(clauses["C-01"].text, "Covered text.");
   assert.equal(clauses["C-02"].text, "Excluded text.");
 });
+
+test("a claim's draft letter is read from letters/, and is null when there is none", () => {
+  const dir = fixture();
+  mkdirSync(join(dir, "letters"));
+  writeFileSync(join(dir, "letters", "CLM-A.txt"), "PROJET DE COURRIER\nDossier : CLM-A\n");
+  assert.match(loadClaim(dir, "CLM-A").letter, /^PROJET DE COURRIER/);
+  assert.equal(loadClaim(dir, "CLM-B").letter, null);
+});

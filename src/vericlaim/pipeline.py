@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from vericlaim import arbiter, consistency, extract, fraud, llm, vision
+from vericlaim import arbiter, consistency, extract, fraud, letter, llm, vision
 from vericlaim.citations import citation_problems
 from vericlaim.contract import Clause, load_clauses
 from vericlaim.evidence import schema_errors
@@ -145,6 +145,8 @@ def run_claims(
     claims_path = Path(claims_path)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    letters = out_dir / "letters"
+    letters.mkdir(exist_ok=True)
     claims, policies = load_claims(claims_path)
     clauses = load_clauses(claims_path.parent / "contracts")
     decisions = []
@@ -154,6 +156,9 @@ def run_claims(
         )
         _write(out_dir / f"{claim.claim_id}.evidence.json", store_as_dict(store))
         _write(out_dir / f"{claim.claim_id}.json", decision.model_dump())
+        (letters / f"{claim.claim_id}.txt").write_text(
+            letter.render(decision, store), encoding="utf-8"
+        )
         decisions.append(decision)
     return decisions
 

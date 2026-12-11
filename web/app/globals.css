@@ -459,6 +459,16 @@ td.low {
   font-weight: 600;
 }
 
+.letter {
+  max-width: 80ch;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  white-space: pre-wrap;
+  font-size: 14px;
+}
+
 .review {
   padding: 14px 16px;
   border: 1px solid var(--line);

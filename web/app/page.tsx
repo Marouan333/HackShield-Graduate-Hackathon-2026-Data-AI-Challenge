@@ -145,6 +145,7 @@ export default async function Page({
               issues={(detail.store?.consistency?.issues as string[]) ?? []}
               evidenceUnreadable={Boolean(detail.store?.unreadable)}
               clauses={clauses}
+              letter={detail.letter as string | null}
               reviews={reviews.filter((r) => r.claim_id === detail.decision.claim_id)}
               routeFilter={route}
               notice={notice}
@@ -163,6 +164,7 @@ function Detail({
   issues,
   evidenceUnreadable,
   clauses,
+  letter,
   reviews,
   routeFilter,
   notice,
@@ -173,6 +175,7 @@ function Detail({
   issues: string[];
   evidenceUnreadable: boolean;
   clauses: Record<string, { title: string; text: string }>;
+  letter: string | null;
   reviews: Review[];
   routeFilter?: string;
   notice: { saved: boolean; error?: string };
@@ -289,6 +292,15 @@ function Detail({
           ))
         )}
       </section>
+      <section>
+        <h3>Projet de courrier a l&apos;assure</h3>
+        {letter ? (
+          <div className="letter">{letter}</div>
+        ) : (
+          <p className="empty">Aucun projet de courrier pour ce dossier. Relancez la chaine pour le produire.</p>
+        )}
+      </section>
+
       <section className="review">
         <h3>Decision du relecteur</h3>
         {!reviewable ? (

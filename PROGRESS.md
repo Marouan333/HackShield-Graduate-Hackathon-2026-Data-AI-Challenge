@@ -96,9 +96,18 @@
   French scenario names, the 7 perturbations in French with pass / fail. Loader `web/lib/metrics.mjs`: incomplete
   runs and malformed perturbation entries are reported, not shown; unknown split or mode falls back to test + rules.
   6 new `node --test` tests (20 web tests in all). Checked in the browser on test + rules and dev + vision + LLM.
+- Slice 15 (Layer 3 closed): `src/vericlaim/letter.py` writes a French draft letter per claim to
+  `results/letters/<id>.txt` during `run_claims`, from the decision and its cited evidence only (an uncited value
+  is never written; a cited value missing from the store is left out). Letters use accents (client-facing) and are
+  headed "PROJET DE COURRIER", to be reread before sending. Four kinds: covered (estimate, deductible C-05, amount),
+  not covered (C-02 exclusion or C-01 period, with a re-examination sentence), under review (neutral: no signal,
+  score or suspicion; missing evidence under C-03 lists the photo and estimate to send), unreadable attachment (send
+  it again). Shown on the detail view. 10 new pytest tests, 1 new web test (88 Python, 21 web). Regenerating the 4
+  sample results changed no decision or evidence file; only the letters were added.
 
 ## Next
-- Layer 3, Slice 15: French draft decision letter in `results/letters/`, shown on the detail view (see `docs/plan.md`).
+- Push Layer 3 to `origin` (waiting for the user's yes).
+- Deliverables: final README pass, PDF report (team table only in private/), 5 to 8 minute demo.
 - Fresh clone: run `npm --prefix web ci` before `node scripts/check.mjs`, or the web steps fail.
 - Do not re-score the test split after any change: it would no longer be held out.
 - Open tuning question (dev split only, never the test split): whether one strong signal should go to fraud review,

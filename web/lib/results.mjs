@@ -64,7 +64,7 @@ export function loadQueue(dir = RESULTS_DIR, route = undefined) {
 }
 
 /**
- * One claim: its decision, the evidence it cites (in citation order) and its clause ids.
+ * One claim: its decision, the evidence it cites (in citation order), its clause ids and its draft letter.
  * @param {string | undefined} dir
  * @param {string} claimId
  */
@@ -93,7 +93,11 @@ export function loadClaim(dir = RESULTS_DIR, claimId) {
   const byId = new Map((store.evidences ?? []).map((e) => [e.evidence_id, e]));
   const cited = decision.citations.filter((id) => byId.has(id)).map((id) => byId.get(id));
   const clauseIds = decision.citations.filter((id) => /^C-\d+$/.test(id));
-  return { decision, store, cited, clauseIds };
+  const letterPath = join(/*turbopackIgnore: true*/ dir, "letters", `${claimId}.txt`);
+  const letter = existsSync(/*turbopackIgnore: true*/ letterPath)
+    ? readFileSync(/*turbopackIgnore: true*/ letterPath, "utf8")
+    : null;
+  return { decision, store, cited, clauseIds, letter };
 }
 
 /** Contract clauses from the markdown files: { "C-01": { title, text } }. */
